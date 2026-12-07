@@ -258,6 +258,10 @@ body{
 #invoiceHistoryRows .invoice-overdue-row td{border-bottom-color:#e8c4c4}
 #invoiceHistoryRows .invoice-overdue-row td:nth-child(1),#invoiceHistoryRows .invoice-overdue-row td:nth-child(5){font-weight:800;color:#a12121}
 #invoiceHistoryRows .invoice-overdue-row:hover{background:#ffe3e3}
+#invoiceHistoryRows .invoice-paid-row{background:#e7f5e9;color:#245f34}
+#invoiceHistoryRows .invoice-paid-row td{border-bottom-color:#c5dfca}
+#invoiceHistoryRows .invoice-paid-row td:nth-child(1),#invoiceHistoryRows .invoice-paid-row td:nth-child(5){font-weight:800;color:#21723a}
+#invoiceHistoryRows .invoice-paid-row:hover{background:#daf0de}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -841,7 +845,10 @@ async function loadInvoiceHistory(){
       ?Math.floor((todayUTC-issueDay.getTime())/86400000):null;
    const overdue=inv.issue_status!=='void'&&inv.payment_status!=='paid'&&
       daysSinceIssue!==null&&daysSinceIssue>14;
-   if(overdue){
+   if(inv.issue_status!=='void'&&inv.payment_status==='paid'){
+     tr.classList.add('invoice-paid-row');
+     tr.title='Payment marked as received in BPL.';
+   }else if(overdue){
      tr.classList.add('invoice-overdue-row');
      tr.title='More than 14 days from issue; payment not confirmed as received in BPL.';
    }
