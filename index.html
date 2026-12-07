@@ -254,6 +254,10 @@ body{
 .invoice-previous-choice:disabled{opacity:.58;cursor:not-allowed}
 .invoice-previous-choice:focus-visible{outline:2px solid #527e5d;outline-offset:2px}
 @media print{.invoice-previous-choice{display:none!important}}
+#invoiceHistoryRows .invoice-overdue-row{background:#fff0f0;color:#8f2020}
+#invoiceHistoryRows .invoice-overdue-row td{border-bottom-color:#e8c4c4}
+#invoiceHistoryRows .invoice-overdue-row td:nth-child(1),#invoiceHistoryRows .invoice-overdue-row td:nth-child(5){font-weight:800;color:#a12121}
+#invoiceHistoryRows .invoice-overdue-row:hover{background:#ffe3e3}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -826,8 +830,27 @@ async function loadInvoiceHistory(){
  for(const inv of issuedInvoices){
    const c=clientRecords.find(x=>x.id===inv.client_id);
    const tr=document.createElement('tr');
+   // URBANCARE standard payment terms: 14 calendar days from invoice issue.
+   // Red means payment is not marked paid in BPL and the due date has passed;
+   // it does not prove the client has not paid outside the portal.
+   const issueDay=/^\d{4}-\d{2}-\d{2}$/.test(inv.issue_date||'')
+      ?new Date(inv.issue_date+'T00:00:00Z'):null;
+   const now=new Date();
+   const todayUTC=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+   const daysSinceIssue=issueDay&&!Number.isNaN(issueDay.getTime())
+      ?Math.floor((todayUTC-issueDay.getTime())/86400000):null;
+   const overdue=inv.issue_status!=='void'&&inv.payment_status!=='paid'&&
+      daysSinceIssue!==null&&daysSinceIssue>14;
+   if(overdue){
+     tr.classList.add('invoice-overdue-row');
+     tr.title='More than 14 days from issue; payment not confirmed as received in BPL.';
+   }
+   const paymentLabel=inv.issue_status==='void'?'Void':
+      inv.payment_status==='paid'?'Paid':
+      overdue?'OVERDUE · '+(daysSinceIssue-14)+' day(s) past due · payment unconfirmed':
+      'Sent · payment unconfirmed';
    const values=[inv.invoice_number,c?.business_name||'Client record',inv.issue_date,
-      aud(Number(inv.amount_aud)),inv.issue_status==='void'?'Void':(inv.payment_status==='paid'?'Paid':'Sent · payment unconfirmed')];
+      aud(Number(inv.amount_aud)),paymentLabel];
    for(const value of values){const td=document.createElement('td');td.textContent=value;tr.appendChild(td)}
    const pdfTd=document.createElement('td');
    if(inv.pdf_path){
@@ -847,7 +870,15 @@ async function loadInvoiceHistory(){
  }
  $('statInvoiceCount').textContent=issuedInvoices.filter(x=>x.issue_status!=='void').length;
  $('statInvoiced').textContent=aud(issuedInvoices.filter(x=>x.issue_status!=='void').reduce((sum,x)=>sum+Number(x.amount_aud||0),0));
- status.textContent=issuedInvoices.length+' issued invoice record(s). Payment status requires manual confirmation.';
+ const overdueCount=issuedInvoices.filter(inv=>{
+   if(inv.issue_status==='void'||inv.payment_status==='paid'||!/^\d{4}-\d{2}-\d{2}$/.test(inv.issue_date||''))return false;
+   const today=new Date();
+   return (Date.UTC(today.getFullYear(),today.getMonth(),today.getDate())-
+     Date.parse(inv.issue_date+'T00:00:00Z'))/86400000>14;
+ }).length;
+ status.textContent=issuedInvoices.length+' issued invoice record(s)'+
+   (overdueCount?' · '+overdueCount+' past the 14-day payment period (red)':'')+
+   '. Red indicates payment is not recorded as received; check actual bank payments before following up.';
 }
 $('refreshInvoiceHistory').onclick=loadInvoiceHistory;
 const INV_FIELDS=['invClient','invBillTo','invAddress','invContactName','invContactEmail','invContactPhone','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
