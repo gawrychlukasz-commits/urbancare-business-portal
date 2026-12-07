@@ -262,6 +262,9 @@ body{
 #invoiceHistoryRows .invoice-paid-row td{border-bottom-color:#c5dfca}
 #invoiceHistoryRows .invoice-paid-row td:nth-child(1),#invoiceHistoryRows .invoice-paid-row td:nth-child(5){font-weight:800;color:#21723a}
 #invoiceHistoryRows .invoice-paid-row:hover{background:#daf0de}
+#invoiceHistoryRows .invoice-payment-select{display:block;margin-top:7px;width:min(210px,100%);border:1px solid #cad6cc;border-radius:7px;background:#fff;padding:7px 9px;font-size:12px;color:#263b2b}
+#invoiceHistoryRows .invoice-payment-select:focus-visible{outline:2px solid #517b58;outline-offset:2px}
+#invoiceHistoryRows .invoice-payment-select:disabled{opacity:.55}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -401,7 +404,7 @@ body{
 <section class="section hide" id="reports"><div class="panel"><h2>Existing reports stay intact</h2><p>Continue using the live reporting tool while we develop secure online records and a reliable migration method.</p><a class="btn" style="display:inline-block;text-decoration:none" href="https://reports.urbancare.au/">Open existing reporting tool</a><p class="smallnote">On your GitHub Pages deployment this opens your existing report creator. It currently stores reports on each device.</p></div><div class="panel"><h2>Next integration</h2><p class="muted">Use the existing export-backup function to prepare for migration, then link saved reports to shared client IDs and job IDs in the future database. Do not overwrite browser data.</p></div></section>
 <section class="section hide" id="invoices">
 <div class="panel no-print"><div class="heading"><div><h2>Invoice history</h2><p class="muted">Read-only issued invoice register, linked to Supabase clients.</p></div><button class="btn outline small" id="refreshInvoiceHistory" type="button">Refresh history</button></div>
-<p class="smallnote" id="invoiceHistoryStatus" role="status">Waiting for connection…</p>
+<p class="smallnote" id="invoiceHistoryStatus" role="status">Waiting for connection…</p><p class="smallnote">Use the Payment status dropdown to record a received payment. <strong>OVERDUE</strong> is calculated automatically after 14 days and is not a selectable status.</p>
 <table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Issue date</th><th>Total</th><th>Status</th><th>Original PDF</th></tr></thead><tbody id="invoiceHistoryRows"></tbody></table></div>
 
 <div class="panel no-print"><div class="heading"><div><h2>Editable invoice draft</h2><p class="muted">Prepare a draft for Padel Point, add extra items, and review the PDF and email before issue.</p></div><span class="status draft">Draft only</span></div>
@@ -854,11 +857,42 @@ async function loadInvoiceHistory(){
    }
    const paymentLabel=inv.issue_status==='void'?'Void':
       inv.payment_status==='paid'?'Paid':
-      overdue?'OVERDUE · '+(daysSinceIssue-14)+' day(s) past due · payment unconfirmed':
-      'Sent · payment unconfirmed';
+      overdue?'OVERDUE · '+(daysSinceIssue-14)+' day(s) past due':
+      inv.payment_status==='part_paid'?'Part paid':
+      inv.payment_status==='unpaid'?'Unpaid':'Sent · payment unconfirmed';
    const values=[inv.invoice_number,c?.business_name||'Client record',inv.issue_date,
       aud(Number(inv.amount_aud)),paymentLabel];
    for(const value of values){const td=document.createElement('td');td.textContent=value;tr.appendChild(td)}
+   const statusCell=tr.children[4];
+   if(inv.issue_status!=='void'){
+     const editor=document.createElement('select');
+     editor.className='invoice-payment-select';
+     editor.setAttribute('aria-label','Change payment status for invoice '+inv.invoice_number);
+     for(const [value,label] of [['unconfirmed','Payment unconfirmed'],['unpaid','Unpaid'],['part_paid','Part paid'],['paid','Paid']]){
+       editor.add(new Option(label,value));
+     }
+     editor.value=inv.payment_status||'unconfirmed';
+     editor.addEventListener('change',async()=>{
+       const next=editor.value;
+       editor.value=inv.payment_status;
+       if(next===inv.payment_status)return;
+       if(!confirm('Record invoice '+inv.invoice_number+' as '+editor.options[Array.from(editor.options).findIndex(o=>o.value===next)].text+'? Confirm against your payment records.'))return;
+       editor.disabled=true;
+       try{
+         const {data,error}=await sb.from('invoice_history').update({payment_status:next})
+           .eq('id',inv.id).eq('owner_id',authUser.id).eq('issue_status','sent')
+           .select('id,payment_status').single();
+         if(error)throw error;
+         if(data?.payment_status!==next)throw new Error('Database did not confirm the new status.');
+         await loadInvoiceHistory();
+       }catch(e){
+         alert('Payment status was NOT updated: '+(e?.message||'Unknown error')+
+           '. If access is denied, run database/013_invoice_payment_status_editor.sql in Supabase.');
+         editor.disabled=false;
+       }
+     });
+     statusCell.appendChild(editor);
+   }
    const pdfTd=document.createElement('td');
    if(inv.pdf_path){
      const btn=document.createElement('button');btn.type='button';btn.className='btn outline small';btn.textContent='Open PDF';
