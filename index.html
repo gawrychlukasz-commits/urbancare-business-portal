@@ -880,9 +880,12 @@ function buildInvoiceReuseFields(){
   select.add(new Option('Choose from previous…',''));
   select.addEventListener('change',()=>{
    if(select.value==='')return;
-   field.value=select.value;
+   const blank=select.value==='__write_new__';
+   field.value=blank?'':select.value;
    select.value='';
-   updateInvoice();
+   // A cleared required date/number is intentionally left for the user to fill;
+   // don't trigger a validation alert until they finish entering it.
+   if(!(blank&&['date','number'].includes(field.type)))updateInvoice();
    field.focus();
   });
   field.insertAdjacentElement('beforebegin',select);
@@ -898,6 +901,7 @@ function refreshInvoiceReuseFields(){
   if(!select)continue;
   select.replaceChildren(new Option('Choose from previous…',''));
   if(!client){select.disabled=true;continue}
+  select.add(new Option('✏ Blank — write something new','__write_new__'));
   const unique=new Set();
   const add=(value,origin)=>{
    if(typeof value!=='string')return;
@@ -919,8 +923,8 @@ function refreshInvoiceReuseFields(){
     for(const quote of quoteRecords.filter(q=>q.client_id===clientId&&q.quote_number&&q.status!=='test'))
       add('Quote '+quote.quote_number,'quote');
   }
-  select.disabled=unique.size===0;
-  if(!unique.size)select.options[0].text='No saved options — enter a new value';
+  select.disabled=false;
+  if(!unique.size)select.options[0].text='Choose an option or write new…';
  }
 }
 
