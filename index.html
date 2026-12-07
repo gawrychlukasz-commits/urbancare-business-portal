@@ -271,6 +271,7 @@ body{
 .invoice-reminder-dialog h2{margin-top:0;font-size:19px}
 .invoice-reminder-dialog textarea{font:inherit;border:1px solid #cdd8ce;border-radius:8px;padding:12px;resize:vertical}
 @media print{.invoice-reminder-dialog{display:none!important}}
+#invoiceHistoryRows .invoice-reminder-btn:disabled{opacity:.7;background:#f4f5f3;border-color:#c9d2ca;color:#536155;cursor:not-allowed;white-space:nowrap}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -960,12 +961,20 @@ async function loadInvoiceHistory(){
    }
    tr.appendChild(pdfTd);
    const reminderTd=document.createElement('td');
-   if(overdue&&inv.issue_status==='sent'&&['unconfirmed','unpaid'].includes(inv.payment_status)){
+   if(inv.issue_status==='sent'&&['unconfirmed','unpaid'].includes(inv.payment_status)){
      const reminder=document.createElement('button');
      reminder.type='button';reminder.className='btn outline small invoice-reminder-btn';
-     reminder.textContent='Prepare reminder';
-     reminder.title='Prepare a client-specific reminder to reply in the original Outlook email thread';
-     reminder.addEventListener('click',()=>prepareInvoiceReminder(inv,c));
+     if(overdue){
+       reminder.textContent='Prepare reminder';
+       reminder.title='Prepare a client-specific reminder to reply in the original Outlook email thread';
+       reminder.addEventListener('click',()=>prepareInvoiceReminder(inv,c));
+     }else{
+       reminder.disabled=true;
+       const date=issueDay&&!Number.isNaN(issueDay.getTime())
+         ?new Date(issueDay.getTime()+15*86400000).toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'}):'15 days after issue';
+       reminder.textContent='Available '+date;
+       reminder.title='The reminder button becomes available 15 days after the invoice issue date.';
+     }
      reminderTd.appendChild(reminder);
    }else reminderTd.textContent='—';
    tr.appendChild(reminderTd);tbody.appendChild(tr);
