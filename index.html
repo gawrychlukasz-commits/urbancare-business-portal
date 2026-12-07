@@ -399,6 +399,9 @@ body{
 <div class="field"><label for="invClient">Client — from live client register</label><select id="invClient"><option value="">— Select saved client —</option></select><p id="invoiceClientStatus" class="smallnote" role="status">Sign in to load clients.</p></div>
 <div class="field"><label for="invBillTo">Billing entity — editable</label><input id="invBillTo" value="PADEL POINT PTY LTD"></div>
 <div class="field span"><label for="invAddress">Billing address — editable</label><input id="invAddress" value="Unit 4/35 Starkie Dr, Bankstown Aerodrome NSW 2198"></div>
+<div class="field"><label for="invContactName">Main client contact — editable</label><input id="invContactName" placeholder="Autofilled from client register"></div>
+<div class="field"><label for="invContactEmail">Main contact email — editable</label><input id="invContactEmail" type="email" placeholder="Autofilled primary contact email"></div>
+<div class="field"><label for="invContactPhone">Main contact phone — editable</label><input id="invContactPhone" type="tel" placeholder="Autofilled from client register"></div>
 <div class="field"><label for="invDate">Proposed issue date</label><input id="invDate" type="date" value="2026-11-24"></div>
 <div class="field"><label for="invTerms">Payment terms (days) — confirm</label><input id="invTerms" type="number" min="0" value="14"></div>
 <div class="field"><label for="invSequence">Monthly sequence — proposed, not reserved</label><input id="invSequence" type="number" min="1" step="1" value="2"></div>
@@ -421,7 +424,7 @@ body{
 <div class="invoice" id="invoicePreview">
 <div class="invoice-meta invoice-header"><div class="invoice-brand"><img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE" style="width:240px;max-width:100%"><div class="muted">EXTERIOR PROPERTY CARE</div><p class="smallnote">Lukasz Gawrych&nbsp; | &nbsp;ABN 54 638 762 202<br>service@urbancare.au&nbsp; | &nbsp;urbancare.au</p></div>
 <div class="invoice-heading"><h2>INVOICE</h2><b id="previewNumber">21126</b><div class="smallnote" id="previewDates"></div></div></div><hr class="sep">
-<div class="invoice-meta"><div><div class="preview-label">Bill to</div><b id="previewClient"></b><p class="smallnote" id="previewAddress"></p></div><div><div class="preview-label">References</div><p id="previewRef"></p><p id="previewServiceDate" class="smallnote"></p></div></div><hr class="sep">
+<div class="invoice-meta"><div><div class="preview-label">Bill to</div><b id="previewClient"></b><p class="smallnote" id="previewAddress"></p><p class="smallnote" id="previewContact" style="white-space:pre-line"></p></div><div><div class="preview-label">References</div><p id="previewRef"></p><p id="previewServiceDate" class="smallnote"></p></div></div><hr class="sep">
 <table class="table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td id="previewService"></td><td id="previewQty"></td><td id="previewRate"></td><td id="previewAmount" style="text-align:right"></td></tr><tr id="previewExtraRow" class="hide"><td id="previewExtraDesc"></td><td id="previewExtraQty"></td><td id="previewExtraRate"></td><td id="previewExtraAmount" style="text-align:right"></td></tr></tbody></table><p class="smallnote">GST not charged — URBANCARE is not registered for GST.</p><hr class="sep"><div class="invoice-total"><span>TOTAL DUE</span><strong id="previewTotal"></strong></div><hr class="sep"><div class="two"><div><b>Payment details</b><p class="smallnote" style="white-space:pre-line" id="previewPay"></p></div><div><b>Notes</b><p class="smallnote" style="white-space:pre-line" id="previewNotes"></p></div></div><div class="invoice-footer"><b>PREPARED FOR REVIEW — NOT YET ISSUED</b><span>Confirm customer, invoice number, payment details and amounts before sending.</span></div></div>
 <div class="panel no-print" id="importExistingInvoicePanel">
 <div class="heading"><div><h2>Import existing invoice</h2><p class="muted">For invoices already sent outside BPL. Save the original PDF securely with the existing customer record.</p></div><span class="status draft">Manual import</span></div>
@@ -709,7 +712,7 @@ function refreshInvoiceClientOptions(){
  else select.value='';
  const status=$('invoiceClientStatus');
  status.textContent=clientRecords.filter(c=>c.is_active).length
-   ? 'Loaded '+clientRecords.filter(c=>c.is_active).length+' active client record(s). Choosing one fills billing details and email.'
+   ? 'Loaded '+clientRecords.filter(c=>c.is_active).length+' active client record(s). Choosing one fills billing details, main contact and email.'
    : 'No clients found. Add a client in Clients first.';
 }
 function selectInvoiceClient(){
@@ -717,10 +720,14 @@ function selectInvoiceClient(){
  if(!c){$('invoiceClientStatus').textContent='Choose a saved client or add one in Clients first.';return}
  $('invBillTo').value=c.legal_billing_entity||c.business_name;
  $('invAddress').value=c.billing_address||c.site_address||'';
+ $('invContactName').value=c.contact_name||'';
+ $('invContactEmail').value=c.email||'';
+ $('invContactPhone').value=c.phone||'';
  $('mailTo').value=c.accounts_email||c.email||'';
  $('invPO').value=c.purchase_order_ref||'';
  $('invoiceClientStatus').textContent='Selected '+c.business_name+
   (c.legal_billing_entity?' · billing entity: '+c.legal_billing_entity:' · legal billing entity not recorded — confirm before issuing')+
+  (c.contact_name?' · main contact loaded':' · main contact missing')+
   (c.accounts_email?' · accounts email loaded':' · using primary email if available')+
   '. Verify all details before issuing.';
  updateInvoice();
@@ -837,7 +844,7 @@ async function loadInvoiceHistory(){
  status.textContent=issuedInvoices.length+' issued invoice record(s). Payment status requires manual confirmation.';
 }
 $('refreshInvoiceHistory').onclick=loadInvoiceHistory;
-const INV_FIELDS=['invClient','invBillTo','invAddress','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
+const INV_FIELDS=['invClient','invBillTo','invAddress','invContactName','invContactEmail','invContactPhone','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
 const INV_KEY='urbancare-bpl-invoice-draft-v1';
 function updateInvoice(e){
  if(e)e.preventDefault();
@@ -860,6 +867,8 @@ function updateInvoice(e){
  $('previewDates').textContent=dateStr(issue)+'\nDue: '+dateStr(due);
  $('previewClient').textContent=$('invBillTo').value;
  $('previewAddress').textContent=$('invAddress').value;
+ const mainContact=[$('invContactName').value.trim(),$('invContactEmail').value.trim(),$('invContactPhone').value.trim()].filter(Boolean);
+ $('previewContact').textContent=mainContact.length?'Main contact: '+mainContact.join(' · '):'';
  $('previewRef').textContent=[$('invRef').value,$('invPO').value.trim()?'PO: '+$('invPO').value.trim():'',$('invReportRef').value].filter(Boolean).join(' · ');
  $('previewServiceDate').textContent=$('invServiceDate').value?'Service date: '+$('invServiceDate').value:'Service date: [TO CONFIRM]';
  $('previewService').textContent=$('invService').value;
@@ -945,6 +954,7 @@ function newInvoiceDraft(){
  $('invClient').value='';
  $('invBillTo').value='';
  $('invAddress').value='';
+ $('invContactName').value='';$('invContactEmail').value='';$('invContactPhone').value='';
  $('mailTo').value='';
  // Invoice 11126 was issued this month: suggest the next sequence but do not reserve it.
  const d=$('invDate').value;
