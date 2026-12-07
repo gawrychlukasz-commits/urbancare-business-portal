@@ -272,6 +272,15 @@ body{
 .invoice-reminder-dialog textarea{font:inherit;border:1px solid #cdd8ce;border-radius:8px;padding:12px;resize:vertical}
 @media print{.invoice-reminder-dialog{display:none!important}}
 #invoiceHistoryRows .invoice-reminder-btn:disabled{opacity:.7;background:#f4f5f3;border-color:#c9d2ca;color:#536155;cursor:not-allowed;white-space:nowrap}
+.invoice-status-legend{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 12px;font-size:11px;font-weight:750}
+.invoice-status-legend span,.invoice-status-pill{display:inline-block;border-radius:6px;padding:6px 9px;font-size:11px;font-weight:750}
+.legend-paid,.invoice-pill-paid{background:#d6efdd;color:#155f33;border:1px solid #93c9a3}
+.legend-overdue,.invoice-pill-overdue{background:#ffe0e0;color:#9b2020;border:1px solid #e6a2a2}
+.legend-pending,.invoice-pill-pending,.invoice-pill-void{background:#ecefec;color:#59625a;border:1px solid #d9e0d9}
+#invoiceHistoryRows .invoice-paid-row td{background:#e6f6eb!important}
+#invoiceHistoryRows .invoice-overdue-row td{background:#fff0f0!important}
+#invoiceHistoryRows .invoice-paid-row .invoice-payment-select{border-color:#75b98c}
+#invoiceHistoryRows .invoice-overdue-row .invoice-payment-select{border-color:#d89090}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -411,7 +420,9 @@ body{
 <section class="section hide" id="reports"><div class="panel"><h2>Existing reports stay intact</h2><p>Continue using the live reporting tool while we develop secure online records and a reliable migration method.</p><a class="btn" style="display:inline-block;text-decoration:none" href="https://reports.urbancare.au/">Open existing reporting tool</a><p class="smallnote">On your GitHub Pages deployment this opens your existing report creator. It currently stores reports on each device.</p></div><div class="panel"><h2>Next integration</h2><p class="muted">Use the existing export-backup function to prepare for migration, then link saved reports to shared client IDs and job IDs in the future database. Do not overwrite browser data.</p></div></section>
 <section class="section hide" id="invoices">
 <div class="panel no-print"><div class="heading"><div><h2>Invoice history</h2><p class="muted">Read-only issued invoice register, linked to Supabase clients.</p></div><button class="btn outline small" id="refreshInvoiceHistory" type="button">Refresh history</button></div>
-<p class="smallnote" id="invoiceHistoryStatus" role="status">Waiting for connection…</p><p class="smallnote">Use the Payment status dropdown to record a received payment. <strong>OVERDUE</strong> is calculated automatically after 14 days and is not a selectable status.</p>
+<p class="smallnote" id="invoiceHistoryStatus" role="status">Waiting for connection…</p>
+<div class="invoice-status-legend" aria-label="Invoice color guide"><span class="legend-paid">● PAID — green</span><span class="legend-overdue">● OVERDUE — red after 14 days</span><span class="legend-pending">● PENDING — normal</span></div>
+<p class="smallnote">Use the Payment status dropdown to record a received payment. <strong>OVERDUE</strong> is calculated automatically after 14 days and is not a selectable status.</p>
 <table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Issue date</th><th>Total</th><th>Status</th><th>Original PDF</th><th>Reminder</th></tr></thead><tbody id="invoiceHistoryRows"></tbody></table></div>
 <dialog id="invoiceReminderDialog" class="invoice-reminder-dialog">
  <h2>Prepare payment reminder</h2>
@@ -920,6 +931,12 @@ async function loadInvoiceHistory(){
       aud(Number(inv.amount_aud)),paymentLabel];
    for(const value of values){const td=document.createElement('td');td.textContent=value;tr.appendChild(td)}
    const statusCell=tr.children[4];
+   const label= document.createElement('span');
+   label.className='invoice-status-pill '+(inv.issue_status==='void'?'invoice-pill-void':
+     inv.payment_status==='paid'?'invoice-pill-paid':overdue?'invoice-pill-overdue':'invoice-pill-pending');
+   label.textContent=paymentLabel;
+   statusCell.textContent='';
+   statusCell.appendChild(label);
    if(inv.issue_status!=='void'){
      const editor=document.createElement('select');
      editor.className='invoice-payment-select';
