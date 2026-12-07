@@ -265,6 +265,12 @@ body{
 #invoiceHistoryRows .invoice-payment-select{display:block;margin-top:7px;width:min(210px,100%);border:1px solid #cad6cc;border-radius:7px;background:#fff;padding:7px 9px;font-size:12px;color:#263b2b}
 #invoiceHistoryRows .invoice-payment-select:focus-visible{outline:2px solid #517b58;outline-offset:2px}
 #invoiceHistoryRows .invoice-payment-select:disabled{opacity:.55}
+.invoice-reminder-btn{white-space:nowrap;border-color:#d9944e;color:#874a14}
+.invoice-reminder-dialog{width:min(610px,calc(100vw - 26px));max-height:90vh;border:1px solid #d4ddd4;border-radius:14px;padding:24px;box-shadow:0 15px 70px #0003;background:#fff;color:#18271c}
+.invoice-reminder-dialog::backdrop{background:#0f1e17a8}
+.invoice-reminder-dialog h2{margin-top:0;font-size:19px}
+.invoice-reminder-dialog textarea{font:inherit;border:1px solid #cdd8ce;border-radius:8px;padding:12px;resize:vertical}
+@media print{.invoice-reminder-dialog{display:none!important}}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -405,7 +411,20 @@ body{
 <section class="section hide" id="invoices">
 <div class="panel no-print"><div class="heading"><div><h2>Invoice history</h2><p class="muted">Read-only issued invoice register, linked to Supabase clients.</p></div><button class="btn outline small" id="refreshInvoiceHistory" type="button">Refresh history</button></div>
 <p class="smallnote" id="invoiceHistoryStatus" role="status">Waiting for connection…</p><p class="smallnote">Use the Payment status dropdown to record a received payment. <strong>OVERDUE</strong> is calculated automatically after 14 days and is not a selectable status.</p>
-<table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Issue date</th><th>Total</th><th>Status</th><th>Original PDF</th></tr></thead><tbody id="invoiceHistoryRows"></tbody></table></div>
+<table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Issue date</th><th>Total</th><th>Status</th><th>Original PDF</th><th>Reminder</th></tr></thead><tbody id="invoiceHistoryRows"></tbody></table></div>
+<dialog id="invoiceReminderDialog" class="invoice-reminder-dialog">
+ <h2>Prepare payment reminder</h2>
+ <p class="smallnote" id="reminderInstructions">Find the original sent invoice email in service@urbancare.au, click Reply All and paste this message. Save it as an Outlook draft for review. This action does not create or send an email.</p>
+ <p id="reminderInvoiceInfo" class="smallnote"></p>
+ <label for="reminderMessage" style="font-size:12px;font-weight:700">Reminder message — editable</label>
+ <textarea id="reminderMessage" rows="9" style="width:100%;margin:8px 0 12px"></textarea>
+ <div class="toolbar" style="margin:5px 0;gap:8px">
+  <button type="button" class="btn" id="copyInvoiceReminder">Copy reminder</button>
+  <button type="button" class="btn outline" id="openInvoiceOutlook">Open Outlook</button>
+  <button type="button" class="btn outline" id="closeInvoiceReminder">Close</button>
+ </div>
+ <p class="smallnote" id="invoiceReminderResult" role="status"></p>
+</dialog>
 
 <div class="panel no-print"><div class="heading"><div><h2>Editable invoice draft</h2><p class="muted">Prepare a draft for Padel Point, add extra items, and review the PDF and email before issue.</p></div><span class="status draft">Draft only</span></div>
 <p class="smallnote"><b>Privacy:</b> Saved drafts are stored under your authenticated Supabase account when the invoice_drafts table is activated. Existing local drafts can be imported by saving them online. The portal does not issue invoices or create Outlook drafts automatically.</p>
@@ -818,6 +837,42 @@ async function importExistingInvoice(event){
 $('manualInvoiceForm').addEventListener('submit',importExistingInvoice);
 // Read-only ledger for invoices already issued. No automatic issue/send.
 let issuedInvoices=[];
+// Reminder helper: intentionally does not claim to create an Outlook draft.
+ // BPL has no Outlook OAuth connection or persisted original sent message ID.
+ // A true reply draft must target the original Outlook message to retain threading.
+function prepareInvoiceReminder(inv,client){
+ const dialog=$('invoiceReminderDialog');
+ const name=(client?.contact_name||'').trim();
+ const firstName=name.split(/\s+/)[0]||'';
+ const greeting=firstName?'Hi '+firstName+',':'Hi,';
+ const total=aud(Number(inv.amount_aud||0));
+ const body=[
+  greeting,'',
+  'Just following up on invoice '+inv.invoice_number+' for '+total+
+  ', issued on '+inv.issue_date+'.',
+  '',
+  'Could you please confirm whether payment has been arranged? If it has already been paid, please disregard this reminder.',
+  '',
+  'Thanks for your help.'
+ ].join('\n');
+ $('reminderMessage').value=body;
+ const recipient=client?.accounts_email||client?.email||'No contact email saved';
+ $('reminderInvoiceInfo').textContent='Invoice '+inv.invoice_number+' · '+(client?.business_name||'Client record')+
+   ' · Original recipient to check: '+recipient;
+ $('invoiceReminderResult').textContent='Outlook must be opened separately to reply in the original invoice chain.';
+ dialog.showModal();
+}
+$('copyInvoiceReminder').addEventListener('click',async()=>{
+ const body=$('reminderMessage').value;
+ try{await navigator.clipboard.writeText(body);$('invoiceReminderResult').textContent='Copied. In the original sent invoice email, choose Reply All and paste, then save as draft.'}
+ catch(err){$('reminderMessage').focus();$('reminderMessage').select();$('invoiceReminderResult').textContent='Clipboard unavailable. Select the text and copy it manually.'}
+});
+$('openInvoiceOutlook').addEventListener('click',()=>{
+ window.open('https://outlook.office.com/mail/','_blank','noopener,noreferrer');
+ $('invoiceReminderResult').textContent='Search Sent Items for the invoice number, open the original message, Reply All, paste the reminder, and save as draft.';
+});
+$('closeInvoiceReminder').addEventListener('click',()=>$('invoiceReminderDialog').close());
+
 async function loadInvoiceHistory(){
  if(!sb||!authUser)return;
  const status=$('invoiceHistoryStatus');
@@ -903,11 +958,21 @@ async function loadInvoiceHistory(){
      btn.addEventListener('click',()=>prepareExistingInvoiceImport(inv));
      pdfTd.appendChild(btn);
    }
-   tr.appendChild(pdfTd);tbody.appendChild(tr);
+   tr.appendChild(pdfTd);
+   const reminderTd=document.createElement('td');
+   if(overdue&&inv.issue_status==='sent'&&['unconfirmed','unpaid'].includes(inv.payment_status)){
+     const reminder=document.createElement('button');
+     reminder.type='button';reminder.className='btn outline small invoice-reminder-btn';
+     reminder.textContent='Prepare reminder';
+     reminder.title='Prepare a client-specific reminder to reply in the original Outlook email thread';
+     reminder.addEventListener('click',()=>prepareInvoiceReminder(inv,c));
+     reminderTd.appendChild(reminder);
+   }else reminderTd.textContent='—';
+   tr.appendChild(reminderTd);tbody.appendChild(tr);
  }
  if(!issuedInvoices.length){
    const tr=document.createElement('tr'),td=document.createElement('td');
-   td.colSpan=6;td.textContent='No issued invoices recorded yet.';tr.appendChild(td);tbody.appendChild(tr);
+   td.colSpan=7;td.textContent='No issued invoices recorded yet.';tr.appendChild(td);tbody.appendChild(tr);
  }
  $('statInvoiceCount').textContent=issuedInvoices.filter(x=>x.issue_status!=='void').length;
  $('statInvoiced').textContent=aud(issuedInvoices.filter(x=>x.issue_status!=='void').reduce((sum,x)=>sum+Number(x.amount_aud||0),0));
