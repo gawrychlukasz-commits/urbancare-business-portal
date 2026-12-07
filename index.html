@@ -250,6 +250,10 @@ body{
 }
 @media(max-width:700px){body{background-attachment:scroll;background-position:center top}}
 @media print{body{background:#fff!important}}
+.invoice-previous-choice{display:block;width:100%;border:1px solid #d4ded5;background:#f3f7f3;color:#33523b;border-radius:7px;padding:7px 10px;font-size:12px;margin:6px 0 8px}
+.invoice-previous-choice:disabled{opacity:.58;cursor:not-allowed}
+.invoice-previous-choice:focus-visible{outline:2px solid #527e5d;outline-offset:2px}
+@media print{.invoice-previous-choice{display:none!important}}
 </style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -710,6 +714,7 @@ function refreshInvoiceClientOptions(){
  if(clientRecords.some(c=>c.id===prior&&c.is_active))select.value=prior;
  else if(clientRecords.some(c=>c.id===invoiceLoadedClientId&&c.is_active))select.value=invoiceLoadedClientId;
  else select.value='';
+ refreshInvoiceReuseFields();
  const status=$('invoiceClientStatus');
  status.textContent=clientRecords.filter(c=>c.is_active).length
    ? 'Loaded '+clientRecords.filter(c=>c.is_active).length+' active client record(s). Choosing one fills billing details, main contact and email.'
@@ -730,6 +735,7 @@ function selectInvoiceClient(){
   (c.contact_name?' · main contact loaded':' · main contact missing')+
   (c.accounts_email?' · accounts email loaded':' · using primary email if available')+
   '. Verify all details before issuing.';
+ refreshInvoiceReuseFields();
  updateInvoice();
 }
 let invoiceLoadedClientId='';
@@ -846,6 +852,78 @@ async function loadInvoiceHistory(){
 $('refreshInvoiceHistory').onclick=loadInvoiceHistory;
 const INV_FIELDS=['invClient','invBillTo','invAddress','invContactName','invContactEmail','invContactPhone','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
 const INV_KEY='urbancare-bpl-invoice-draft-v1';
+
+// Per-client reusable invoice field history. Drawn from previously SAVED invoice
+// drafts and current Client Register details, never from another client's records.
+// The original field remains editable: the dropdown only copies a selected value.
+const INVOICE_REUSABLE_FIELDS=INV_FIELDS.filter(id=>id!=='invClient'&&id!=='invSequence');
+const INVOICE_CLIENT_FIELD_MAP={
+ invBillTo:['legal_billing_entity','business_name'],
+ invAddress:['billing_address','site_address'],
+ invContactName:['contact_name'],
+ invContactEmail:['email'],
+ invContactPhone:['phone'],
+ invPO:['purchase_order_ref'],
+ mailTo:['accounts_email','email']
+};
+function buildInvoiceReuseFields(){
+ for(const id of INVOICE_REUSABLE_FIELDS){
+  const field=$(id);
+  if(!field||field.dataset.reuseReady)continue;
+  const parent=field.closest('.field');
+  if(!parent)continue;
+  const select=document.createElement('select');
+  select.className='invoice-previous-choice';
+  select.id='previous-'+id;
+  select.setAttribute('aria-label','Choose previous value for '+(parent.querySelector('label')?.textContent||id));
+  select.disabled=true;
+  select.add(new Option('Choose from previous…',''));
+  select.addEventListener('change',()=>{
+   if(select.value==='')return;
+   field.value=select.value;
+   select.value='';
+   updateInvoice();
+   field.focus();
+  });
+  field.insertAdjacentElement('beforebegin',select);
+  field.dataset.reuseReady='true';
+ }
+ refreshInvoiceReuseFields();
+}
+function refreshInvoiceReuseFields(){
+ const clientId=$('invClient')?.value||'';
+ const client=clientRecords.find(c=>c.id===clientId);
+ for(const id of INVOICE_REUSABLE_FIELDS){
+  const select=$('previous-'+id);
+  if(!select)continue;
+  select.replaceChildren(new Option('Choose from previous…',''));
+  if(!client){select.disabled=true;continue}
+  const unique=new Set();
+  const add=(value,origin)=>{
+   if(typeof value!=='string')return;
+   const cleaned=value.trim();
+   if(!cleaned||cleaned==='[TO CONFIRM]'||unique.has(cleaned))return;
+   unique.add(cleaned);
+   const label=(cleaned.length>90?cleaned.slice(0,90)+'…':cleaned.replace(/\n/g,' / '))+
+    (origin==='client'?' · Client Register':'');
+   select.add(new Option(label,cleaned));
+  };
+  for(const key of INVOICE_CLIENT_FIELD_MAP[id]||[])add(client[key],'client');
+  // Saved drafts are returned newest first; keep newest selections near top.
+  for(const draft of savedDrafts.filter(d=>d.client_id===clientId)){
+    add(draft.draft_data?.[id],'draft');
+    if(unique.size>=25)break;
+  }
+  // Quote references are entered as suggestions, never as new quote numbers.
+  if(id==='invRef'){
+    for(const quote of quoteRecords.filter(q=>q.client_id===clientId&&q.quote_number&&q.status!=='test'))
+      add('Quote '+quote.quote_number,'quote');
+  }
+  select.disabled=unique.size===0;
+  if(!unique.size)select.options[0].text='No saved options — enter a new value';
+ }
+}
+
 function updateInvoice(e){
  if(e)e.preventDefault();
  const date=$('invDate').value;
@@ -912,7 +990,7 @@ async function loadSavedInvoiceDrafts(){
    $('invoiceSaveStatus').textContent='Online draft storage not ready: '+error.message+'. Run database/003_invoice_drafts.sql in Supabase.';
    return;
  }
- savedDrafts=data||[];renderDraftList();
+ savedDrafts=data||[];renderDraftList();refreshInvoiceReuseFields();
 }
 async function saveInvoice(){
  if(!updateInvoice()||!authUser||!sb){alert('Sign in to save drafts.');return}
@@ -944,6 +1022,7 @@ function openSavedInvoice(){
  invoiceLoadedClientId=d.client_id||'';
  refreshInvoiceClientOptions();
  if(d.client_id&&clientRecords.some(c=>c.id===d.client_id))$('invClient').value=d.client_id;
+ refreshInvoiceReuseFields();
  updateInvoice();
  $('invoiceSaveStatus').textContent='Loaded saved online draft. Changes will update this draft when saved.';
 }
@@ -963,6 +1042,7 @@ function newInvoiceDraft(){
  const sequences=issuedInMonth.map(x=>Number(x.invoice_number.slice(0,-4))).filter(Number.isInteger);
  $('invSequence').value=String(Math.max(0,...sequences)+1);
  $('savedInvoiceDrafts').value='';
+ refreshInvoiceReuseFields();
  updateInvoice();
  $('invoiceSaveStatus').textContent='New unsaved draft. Number not assigned until issue.';
 }
@@ -1168,6 +1248,7 @@ async function loadQuotes(){
    return;
  }
  quoteRecords=data||[];
+ refreshInvoiceReuseFields();
  $('statQuotes').textContent=quoteRecords.filter(q=>q.status!=='test').length;
  renderQuoteRows();refreshQuoteClientOptions();refreshQuoteImportClients();refreshQuotePreview();
 }
@@ -1386,6 +1467,6 @@ $('qPrint').addEventListener('click',()=>{
 });
 window.addEventListener('afterprint',()=>document.body.classList.remove('print-quote'));
 initQuoteDate();refreshQuotePreview();
-loadInvoice();
+loadInvoice();buildInvoiceReuseFields();
 void initAuth();
 </script><script src="quote-verification.js"></script></body></html>
