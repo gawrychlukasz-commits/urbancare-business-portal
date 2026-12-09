@@ -300,6 +300,7 @@ body{
 <button data-page="reports"><span class="ico">▧</span>Reports</button>
 <button data-page="invoices"><span class="ico">▣</span>Invoices</button>
 <button data-page="payments"><span class="ico">◉</span>Payments</button>
+<button data-page="expenses"><span class="ico">▥</span>Expenses</button>
 <button data-page="settings"><span class="ico">⚙</span>Settings</button></nav>
 <div class="side-bottom">URBANCARE · Exterior Property Care<br>Prototype · No live data sync</div></aside>
 <main class="main"><header class="topline"><div><div class="eyebrow">URBANCARE / Operations</div><h1 id="pageTitle">Business overview</h1><div id="pageSubtitle" class="muted">Your clients, services and billing in one place</div></div><div id="userBar"><span id="signedInEmail"></span><button type="button" class="btn outline small" id="signOutBtn">Sign out</button></div></header>
@@ -494,9 +495,32 @@ body{
 <p class="smallnote">Automatic Outlook Drafts and PDF attachment will be connected after secure Microsoft account authorisation. For the first invoice, we can prepare the actual Outlook draft here after you upload the approved PDF. Nothing will be emailed without your confirmation.</p>
 </div></section>
 <section class="section hide" id="payments"><div class="panel"><h2>Payment tracking</h2><p class="muted">Planned statuses: draft, sent, partially paid, paid and overdue. Payment entries will be stored securely and linked to invoices after backend integration.</p><div class="empty">No real payment records in this preview.</div></div></section>
+<section class="section hide" id="expenses">
+<div class="panel no-print">
+ <div class="heading"><div><h2>Business expenses</h2><p class="muted">Keep business purchases and operating costs separate from client invoices. Amounts are recorded as paid; not classified for tax or GST purposes.</p></div><button class="btn outline small" id="expenseRefresh" type="button">Refresh expenses</button></div>
+ <p id="expenseStatus" role="status" class="smallnote">Sign in to load expenses.</p>
+ <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 20px"><div class="stat"><span>Total recorded</span><strong id="expenseTotal">—</strong><small>All saved expense entries</small></div><div class="stat"><span>Number of expenses</span><strong id="expenseCount">—</strong><small>Owner-only records</small></div></div>
+ <div class="toolbar" style="margin:12px 0"><input id="expenseSearch" placeholder="Search supplier or description" aria-label="Search expenses"><select id="expenseCategoryFilter" aria-label="Filter expense category"><option value="">All categories</option></select></div>
+ <div style="overflow:auto"><table class="table"><thead><tr><th>Date</th><th>Supplier</th><th>Category</th><th>Description</th><th>Amount (AUD)</th><th>Receipt ref.</th><th>Actions</th></tr></thead><tbody id="expenseRows"><tr><td colspan="7">No records loaded.</td></tr></tbody></table></div>
+</div>
+<div class="panel no-print"><h2 id="expenseFormTitle">Add expense</h2>
+<form id="expenseForm">
+<div class="fields">
+<div class="field"><label for="expenseDate">Expense date *</label><input id="expenseDate" type="date" required></div>
+<div class="field"><label for="expenseCategory">Category *</label><select id="expenseCategory" required></select></div>
+<div class="field"><label for="expenseSupplier">Supplier / business *</label><input id="expenseSupplier" maxlength="180" required placeholder="Supplier name"></div>
+<div class="field"><label for="expenseAmount">Amount paid (AUD) *</label><input id="expenseAmount" type="number" step="0.01" min="0" max="9999999999" required placeholder="0.00"></div>
+<div class="field span"><label for="expenseDescription">Description / purpose</label><input id="expenseDescription" maxlength="700" placeholder="What the expense was for"></div>
+<div class="field"><label for="expenseReceipt">Receipt or invoice reference</label><input id="expenseReceipt" maxlength="200" placeholder="Receipt number or filename (not an upload)"></div>
+<div class="field span"><label for="expenseNotes">Notes</label><textarea id="expenseNotes" rows="3" maxlength="2000" placeholder="Optional notes, e.g. which job this relates to"></textarea></div>
+</div>
+<div class="toolbar"><button class="btn" type="submit" id="expenseSave">Save expense</button><button class="btn outline" type="button" id="expenseCancel">Clear / cancel edit</button></div>
+</form>
+<p class="smallnote">Do not enter personal expenses as business costs. This register does not upload receipts, calculate GST credits or determine tax deductibility.</p>
+</div></section>
 <section class="section hide" id="settings"><div class="panel"><h2>Business settings</h2><div class="fields"><div class="field"><label>Business</label><input value="URBANCARE Exterior Property Care" disabled></div><div class="field"><label>ABN</label><input value="54 638 762 202" disabled></div><div class="field"><label>Outgoing email</label><input value="service@urbancare.au" disabled></div><div class="field"><label>GST setting</label><input value="Not registered for GST (verify before launch)" disabled></div><div class="field span"><label>Invoice number</label><input value="Sequence + MM + YY (e.g. 11126), assigned on issue" disabled></div></div><p class="smallnote">Bank information and email credentials must be stored securely in the future backend; do not commit secrets to GitHub.</p></div></section>
 </main></div><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script><script>
-const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Your current reporting tool remains available'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],settings:['Settings','Company information and invoicing preferences']};
+const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Your current reporting tool remains available'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
 // Live clients are loaded from Supabase. No invoice client examples are treated as real records.
 const $=id=>document.getElementById(id); const aud=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v);const dateStr=d=>new Intl.DateTimeFormat('en-AU',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(d);
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{const page=b.dataset.page;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('hide',x.id!==page));$('pageTitle').textContent=pages[page][0];$('pageSubtitle').textContent=pages[page][1];window.scrollTo(0,0)}));
@@ -512,7 +536,7 @@ const SB_URL='https://ysztlxvekbnqoikkvuii.supabase.co';
 const SB_PUBLISHABLE='sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji';
 let sb=null;
 function setAuthMessage(message,isError=false){$('authStatus').textContent=isError?'':' '+message;$('authError').textContent=isError?message:'';}
-function showLoggedOut(){authUser=null;clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
+function showLoggedOut(){authUser=null;expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
 async function showLoggedIn(user){
  if(!user)return showLoggedOut();
  authUser=user;document.body.classList.remove('auth-locked');$('signedInEmail').textContent=user.email||'Signed in';
@@ -520,6 +544,7 @@ async function showLoggedIn(user){
  await loadInvoiceHistory();
  await loadSavedInvoiceDrafts();
  await loadQuotes();
+ await loadExpenses();
 }
 async function initAuth(){
  if(!window.supabase?.createClient){setAuthMessage('Cannot load login library. Check internet access and refresh.',true);return}
@@ -1234,6 +1259,96 @@ $('newInvoiceDraft').onclick=newInvoiceDraft;
 $('printInvoice').onclick=()=>{if(updateInvoice())window.print()};
 $('fillEmail').onclick=generateInvoiceEmail;
 $('copyEmail').onclick=()=>{const content='To: '+$('mailTo').value+'\nSubject: '+$('mailSubject').value+'\n\n'+$('mailBody').value;if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(content).then(()=>{$('invoiceSaveStatus').textContent='Email text copied.'}).catch(()=>alert('Copy failed; select the email text manually.'));}else alert('Clipboard unavailable. Select the email text manually.')};
+
+
+// Expenses: authenticated owner-only records in public.expenses (migration 014).
+const EXPENSE_CATEGORIES=['Cleaning products','Equipment & tools','Consumables','Vehicle & fuel','Travel & parking','Insurance','Marketing','Software & subscriptions','Contractors','Office & administration','Other'];
+let expenseRecords=[],activeExpenseId=null;
+(function initExpenseForm(){
+ const category=$('expenseCategory'),filter=$('expenseCategoryFilter');
+ category.replaceChildren(new Option('— Choose category —',''));
+ filter.replaceChildren(new Option('All categories',''));
+ for(const c of EXPENSE_CATEGORIES){category.add(new Option(c,c));filter.add(new Option(c,c));}
+ const today=new Date(),local=new Date(today.getTime()-today.getTimezoneOffset()*60000);
+ $('expenseDate').value=local.toISOString().slice(0,10);
+})();
+function renderExpenses(){
+ const category=$('expenseCategoryFilter').value,search=$('expenseSearch').value.trim().toLocaleLowerCase('en-AU');
+ const rows=expenseRecords.filter(x=>(!category||x.category===category)&&
+  [x.supplier,x.description,x.category,x.receipt_reference,x.notes].join(' ').toLocaleLowerCase('en-AU').includes(search));
+ const tbody=$('expenseRows');tbody.replaceChildren();
+ for(const exp of rows){
+  const tr=document.createElement('tr');
+  for(const value of [exp.expense_date,exp.supplier,exp.category,exp.description||'—',aud(Number(exp.amount_aud)),exp.receipt_reference||'—']){
+   const td=document.createElement('td');td.textContent=value;tr.appendChild(td);
+  }
+  const actions=document.createElement('td');
+  const edit=document.createElement('button');edit.type='button';edit.className='btn outline small';edit.textContent='Edit';edit.addEventListener('click',()=>editExpense(exp.id));actions.appendChild(edit);
+  const del=document.createElement('button');del.type='button';del.className='btn outline small';del.textContent='Delete';del.style.marginLeft='5px';del.addEventListener('click',()=>deleteExpense(exp.id));actions.appendChild(del);
+  tr.appendChild(actions);tbody.appendChild(tr);
+ }
+ if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No matching expenses recorded.';tr.appendChild(td);tbody.appendChild(tr);}
+ $('expenseCount').textContent=expenseRecords.length;
+ $('expenseTotal').textContent=aud(expenseRecords.reduce((n,e)=>n+Number(e.amount_aud||0),0));
+}
+async function loadExpenses(){
+ if(!authUser||!sb)return;
+ $('expenseStatus').textContent='Loading expenses…';
+ const {data,error}=await sb.from('expenses').select('id,expense_date,supplier,category,description,amount_aud,receipt_reference,notes').order('expense_date',{ascending:false}).limit(1000);
+ if(error){
+  expenseRecords=[];renderExpenses();
+  $('expenseStatus').textContent='Expense register not active. Run database/014_expenses_register.sql in Supabase. ('+error.message+')';
+  return;
+ }
+ expenseRecords=data||[];
+ renderExpenses();
+ $('expenseStatus').textContent=expenseRecords.length+' expenses saved in Supabase. Receipts are referenced by name/number only.';
+}
+function clearExpense(){
+ activeExpenseId=null;
+ $('expenseForm').reset();$('expenseFormTitle').textContent='Add expense';$('expenseSave').textContent='Save expense';
+ const today=new Date(),local=new Date(today.getTime()-today.getTimezoneOffset()*60000);
+ $('expenseDate').value=local.toISOString().slice(0,10);
+}
+function editExpense(id){
+ const x=expenseRecords.find(e=>e.id===id);if(!x)return;
+ activeExpenseId=x.id;
+ for(const [field,val] of [['expenseDate',x.expense_date],['expenseCategory',x.category],['expenseSupplier',x.supplier],['expenseAmount',String(x.amount_aud)],['expenseDescription',x.description||''],['expenseReceipt',x.receipt_reference||''],['expenseNotes',x.notes||'']])$(field).value=val;
+ $('expenseFormTitle').textContent='Edit expense';$('expenseSave').textContent='Update expense';
+ $('expenseForm').scrollIntoView({block:'start',behavior:'smooth'});
+}
+async function deleteExpense(id){
+ const x=expenseRecords.find(e=>e.id===id);if(!x||!authUser||!sb)return;
+ if(!confirm('Permanently delete the expense from '+x.supplier+' for '+aud(x.amount_aud)+'?'))return;
+ const {data,error}=await sb.from('expenses').delete().eq('id',id).eq('owner_id',authUser.id).select('id').single();
+ if(error||!data){alert('Expense not deleted: '+(error?.message||'No matching record'));return;}
+ if(activeExpenseId===id)clearExpense();
+ await loadExpenses();
+}
+$('expenseForm').addEventListener('submit',async event=>{
+ event.preventDefault();
+ if(!authUser||!sb)return alert('Sign in first.');
+ const amount=Number($('expenseAmount').value),supplier=$('expenseSupplier').value.trim();
+ if(!Number.isFinite(amount)||amount<0||!supplier||!EXPENSE_CATEGORIES.includes($('expenseCategory').value))return alert('Check supplier, category and amount.');
+ const payload={expense_date:$('expenseDate').value,supplier,category:$('expenseCategory').value,
+  amount_aud:amount,description:$('expenseDescription').value.trim()||null,
+  receipt_reference:$('expenseReceipt').value.trim()||null,notes:$('expenseNotes').value.trim()||null};
+ const btn=$('expenseSave');btn.disabled=true;
+ try{
+  const query=activeExpenseId
+    ?sb.from('expenses').update(payload).eq('id',activeExpenseId).eq('owner_id',authUser.id)
+    :sb.from('expenses').insert({...payload,owner_id:authUser.id});
+  const {data,error}=await query.select('id').single();
+  if(error||!data)throw error||new Error('No record saved');
+  clearExpense();await loadExpenses();
+  $('expenseStatus').textContent='Expense saved securely. '+$('expenseStatus').textContent;
+ }catch(e){$('expenseStatus').textContent='Save failed: '+(e?.message||'Unknown error')+'. Run SQL migration 014 if needed.'}
+ finally{btn.disabled=false;}
+});
+$('expenseCancel').addEventListener('click',clearExpense);
+$('expenseRefresh').addEventListener('click',loadExpenses);
+$('expenseSearch').addEventListener('input',renderExpenses);
+$('expenseCategoryFilter').addEventListener('change',renderExpenses);
 
 /* URBANCARE Quotes: editable drafts and owner-only quote register. */
 const Q_FIELDS=['qFrequency','qStartDate','qChangeSummary','qCoverage','qTermination','qNumber','qDate','qValidity','qTitle','qScope','qMethod','qExclusions','qOption1','qPrice1','qOption2','qPrice2','qSelected','qCustomTotal','qExtras','qArrangements'];
