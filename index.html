@@ -1143,14 +1143,14 @@ function validateInvoiceFields(mode='draft'){
  const issues=[];
  const add=(id,message)=>issues.push({id,message});
  const date=$('invDate').value;
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date))add('invDate','Choose a valid invoice issue date');
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date))add('invDate','Choose a valid invoice issue date');
  else{
   const [y,m,d]=date.split('-').map(Number),v=new Date(Date.UTC(y,m-1,d));
   if(v.getUTCFullYear()!==y||v.getUTCMonth()!==m-1||v.getUTCDate()!==d)add('invDate','Choose a valid invoice issue date');
  }
  for(const id of ['invSequence','invTerms']){
   const value=$(id).value.trim();
-  if(!/^\\d+$/.test(value)||Number(value)<(id==='invSequence'?1:0))add(id,id==='invTerms'?'Enter whole days (zero or more)':'Enter a whole number greater than zero');
+  if(!/^\d+$/.test(value)||Number(value)<(id==='invSequence'?1:0))add(id,id==='invTerms'?'Enter whole days (zero or more)':'Enter a whole number greater than zero');
  }
  for(const id of ['invQty','invRate',...($('invExtraDesc').value.trim()?['invExtraQty','invExtraRate']:[])]){
   const value=$(id).value.trim();
@@ -1161,7 +1161,7 @@ function validateInvoiceFields(mode='draft'){
    if(!$(id).value.trim())add(id,'This detail is missing');
   }
   const bank=$('invPay').value.trim();
-  if(!bank||/\\[\\s*TO CONFIRM\\s*\\]/i.test(bank))add('invPay','Replace unconfirmed bank payment placeholders');
+  if(!bank||/\[\s*TO CONFIRM\s*\]/i.test(bank))add('invPay','Replace unconfirmed bank payment placeholders');
  }
  if(!issues.length)return true;
  const summary=$('invoiceValidationSummary');
