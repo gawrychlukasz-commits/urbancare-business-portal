@@ -448,6 +448,7 @@ body{
 <p class="smallnote"><b>Privacy:</b> Saved drafts are stored under your authenticated Supabase account when the invoice_drafts table is activated. Existing local drafts can be imported by saving them online. The portal does not issue invoices or create Outlook drafts automatically.</p>
 <form id="invoiceForm">
 <div class="fields">
+<div class="field span"><label for="invNumber">Invoice number — editable</label><input id="invNumber" maxlength="40" inputmode="text" placeholder="Automatic from issue date and monthly sequence"><p class="smallnote">Enter an invoice number to override automatic numbering, or leave blank to use the proposed number.</p></div>
 <div class="field"><label for="invClient">Client — from live client register</label><select id="invClient"><option value="">— Select saved client —</option></select><p id="invoiceClientStatus" class="smallnote" role="status">Sign in to load clients.</p></div>
 <div class="field"><label for="invBillTo">Billing entity — editable</label><input id="invBillTo" value="PADEL POINT PTY LTD"></div>
 <div class="field span"><label for="invAddress">Billing address — editable</label><input id="invAddress" value="Unit 4/35 Starkie Dr, Bankstown Aerodrome NSW 2198"></div>
@@ -1044,13 +1045,13 @@ async function loadInvoiceHistory(){
    '. Red indicates payment is not recorded as received; check actual bank payments before following up.';
 }
 $('refreshInvoiceHistory').onclick=loadInvoiceHistory;
-const INV_FIELDS=['invClient','invBillTo','invAddress','invContactName','invContactEmail','invContactPhone','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
+const INV_FIELDS=['invNumber','invClient','invBillTo','invAddress','invContactName','invContactEmail','invContactPhone','invDate','invTerms','invSequence','invRef','invPO','invServiceDate','invReportRef','invService','invQty','invRate','invExtraDesc','invExtraQty','invExtraRate','invNotes','invPay','mailTo','mailSubject','mailBody'];
 const INV_KEY='urbancare-bpl-invoice-draft-v1';
 
 // Per-client reusable invoice field history. Drawn from previously SAVED invoice
 // drafts and current Client Register details, never from another client's records.
 // The original field remains editable: the dropdown only copies a selected value.
-const INVOICE_REUSABLE_FIELDS=INV_FIELDS.filter(id=>id!=='invClient'&&id!=='invSequence');
+const INVOICE_REUSABLE_FIELDS=INV_FIELDS.filter(id=>!['invClient','invSequence','invNumber'].includes(id));
 const INVOICE_CLIENT_FIELD_MAP={
  invBillTo:['legal_billing_entity','business_name'],
  invAddress:['billing_address','site_address'],
@@ -1124,6 +1125,7 @@ function refreshInvoiceReuseFields(){
 
 
 const INVOICE_REQUIRED_LABELS={
+ invNumber:'Invoice number',
  invDate:'Invoice issue date',invSequence:'Monthly invoice sequence',invTerms:'Payment terms',
  invQty:'Service quantity',invRate:'Service unit price',
  invExtraQty:'Additional quantity',invExtraRate:'Additional unit price',
@@ -1156,6 +1158,8 @@ function validateInvoiceFields(mode='draft'){
   const value=$(id).value.trim();
   if(!value||!Number.isFinite(Number(value))||Number(value)<0)add(id,'Enter a valid number of zero or greater');
  }
+ const customNumber=$('invNumber').value.trim();
+ if(customNumber&&!/^[A-Za-z0-9][A-Za-z0-9._\\/-]{0,39}$/.test(customNumber))add('invNumber','Use letters, numbers, hyphens, slashes, dots or underscores (maximum 40 characters)');
  if(mode==='pdf'){
   for(const id of ['invBillTo','invAddress','invService','invServiceDate']){
    if(!$(id).value.trim())add(id,'This detail is missing');
@@ -1193,7 +1197,7 @@ function updateInvoice(e){
  const amount=Math.round(qty*rate*100)/100;
  const hasExtra=!!$('invExtraDesc').value.trim();
  const extra=Math.round(extraQty*extraRate*100)/100;
- const invoiceNo=String(seq)+String(month).padStart(2,'0')+String(year).slice(-2);
+ const invoiceNo=$('invNumber').value.trim()||String(seq)+String(month).padStart(2,'0')+String(year).slice(-2);
  $('previewNumber').textContent=invoiceNo;
  const duplicate=issuedInvoices.some(x=>x.invoice_number===invoiceNo&&x.issue_status!=='void');
  if(duplicate){$('invoiceSaveStatus').textContent='Warning: '+invoiceNo+' has already been issued. This is a draft only; choose a different sequence before future issue.';}
@@ -1286,6 +1290,7 @@ function newInvoiceDraft(){
  if(!confirm('Start a new invoice draft? Save your current changes online first.'))return;
  activeDraftId=null;
  $('invoiceForm').reset();
+ $('invNumber').value='';
  $('invClient').value='';
  $('invBillTo').value='';
  $('invAddress').value='';
