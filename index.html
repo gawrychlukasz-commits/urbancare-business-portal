@@ -941,7 +941,9 @@ async function loadInvoiceHistory(){
    $('statInvoiceCount').textContent='—';
    return;
  }
- issuedInvoices=data||[];
+ // Outstanding invoices first, void records next, paid invoices last; newest first within each group.
+ const paymentRank=inv=>inv.payment_status==='paid'?2:inv.issue_status==='void'?1:0;
+ issuedInvoices=(data||[]).sort((a,b)=>paymentRank(a)-paymentRank(b)||String(b.issue_date||'').localeCompare(String(a.issue_date||'')));
  const tbody=$('invoiceHistoryRows');tbody.replaceChildren();
  for(const inv of issuedInvoices){
    const c=clientRecords.find(x=>x.id===inv.client_id);
