@@ -309,6 +309,8 @@ body{
 .expense-tax-note{font-size:12px;color:#627066;line-height:1.5;max-width:1020px}
 @media(max-width:850px){.expense-tax-controls{grid-template-columns:1fr 1fr}.expense-tax-controls .field:nth-child(2){grid-column:auto;grid-row:auto}}
 @media(max-width:650px){.expense-tax-stats{grid-template-columns:1fr 1fr!important}.expense-tax-stats .stat:nth-child(3){grid-column:1/-1}.expense-tax-controls{grid-template-columns:1fr}.expense-tax-controls .field:nth-child(2){grid-column:auto;grid-row:auto}}
+.quote-register-note{width:150px;max-width:100%;font-size:12px;padding:6px 7px;border:1px solid #bdcdbf;border-radius:6px}
+.quote-register-note.quote-note-unsaved{border:2px solid #c72f2b;background:#fff4f3}
 </style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>.client-detail-trigger{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;text-align:left}#clientDetailCloud{position:fixed;z-index:9999;width:min(440px,calc(100vw - 16px));max-height:80vh;overflow:auto;background:#fff;color:#202820;border:1px solid #c8d3c8;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0003;font-size:13px;box-sizing:border-box}#clientDetailCloud[hidden]{display:none}#clientDetailCloud dl{display:grid;grid-template-columns:105px 1fr;gap:7px 12px;margin:14px 0 0}#clientDetailCloud dt{color:#586458;font-weight:600}#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.client-detail-close{float:right;border:0;background:none;font-size:22px;cursor:pointer}</style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -1841,7 +1843,61 @@ function renderQuoteRows(){
     await loadQuotes();
   });
   statusTd.appendChild(sel);if(q.delivery_method){const label=document.createElement('div');label.className='quote-delivery-text';label.textContent='Via '+q.delivery_method+(q.sent_date?' · '+q.sent_date:' · date unconfirmed');statusTd.appendChild(label)}tr.appendChild(statusTd);
-  const noteTd=document.createElement("td");const note=document.createElement("input");note.type="text";note.maxLength=500;note.style.cssText="width:135px;max-width:100%;font-size:12px;padding:5px 6px";note.value=q.quote_data?.qInternalNote||"";note.placeholder="Add note…";note.setAttribute("aria-label","Internal note for "+referenceLabel);let timer,queue=Promise.resolve(),last=note.value;function autosave(){clearTimeout(timer);const value=note.value.trim();if(value===last)return;last=value;note.title="Saving…";queue=queue.then(async()=>{try{await persistQuoteNote(q.id,value);q.quote_data={...q.quote_data,qInternalNote:value};if(activeQuoteId===q.id)$("qInternalNote").value=value;note.title="Saved";note.style.borderColor=""}catch(e){last=q.quote_data?.qInternalNote||"";note.title="Not saved: "+e.message;note.style.borderColor="#c72f2b";alert("Note not saved: "+e.message)}})}note.oninput=()=>{clearTimeout(timer);timer=setTimeout(autosave,700)};note.onblur=autosave;note.onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();autosave();note.blur()}};noteTd.append(note);tr.appendChild(noteTd);
+  const noteTd=document.createElement('td');
+  const note=document.createElement('input');note.type='text';note.maxLength=500;
+  note.className='quote-register-note';note.placeholder='Add note…';
+  note.setAttribute('aria-label','Internal note for '+referenceLabel);
+  const storedValue=String(q.quote_data?.qInternalNote||'');
+  const draftKey='urbancare-quote-note-pending-'+q.id;
+  let pending=null;
+  try{
+   const item=JSON.parse(localStorage.getItem(draftKey)||'null');
+   // Restore only if the server still has the value originally edited.
+   if(item&&typeof item.value==='string'&&item.base===storedValue)pending=item;
+   else if(item)localStorage.removeItem(draftKey);
+  }catch(e){}
+  note.value=pending?pending.value:storedValue;
+  let saveTimer=null,inFlight=false,savedValue=storedValue;
+  const setState=(message,error=false)=>{
+   note.title=message;
+   note.classList.toggle('quote-note-unsaved',error);
+   note.setAttribute('aria-label','Internal note for '+referenceLabel+' — '+message);
+  };
+  async function saveNote(){
+   clearTimeout(saveTimer);
+   if(inFlight||note.value===savedValue)return;
+   inFlight=true;
+   const value=note.value,base=savedValue;
+   setState('Saving note…');
+   try{
+    await persistQuoteNote(q.id,value);
+    savedValue=value;
+    q.quote_data={...q.quote_data,qInternalNote:value};
+    if(activeQuoteId===q.id)$('qInternalNote').value=value;
+    try{
+     const item=JSON.parse(localStorage.getItem(draftKey)||'null');
+     if(item?.value===value)localStorage.removeItem(draftKey);
+     else if(item)localStorage.setItem(draftKey,JSON.stringify({...item,base:value}));
+    }catch(e){}
+    setState('Saved to BPL');
+   }catch(e){
+    setState('Not saved online — kept on this device: '+(e?.message||'Unknown error'),true);
+   }finally{
+    inFlight=false;
+    if(note.value!==savedValue)saveTimer=setTimeout(saveNote,700);
+   }
+  }
+  note.addEventListener('input',()=>{
+   // This local copy survives an immediate refresh while Supabase save is pending.
+   try{localStorage.setItem(draftKey,JSON.stringify({value:note.value,base:savedValue,updatedAt:Date.now()}))}catch(e){}
+   setState('Not yet saved online');
+   clearTimeout(saveTimer);saveTimer=setTimeout(saveNote,700);
+  });
+  note.addEventListener('blur',saveNote);
+  note.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();note.blur()}});
+  if(pending&&pending.value!==savedValue){setState('Restoring unsaved note…');saveTimer=setTimeout(saveNote,200);}
+  else setState('Saved to BPL');
+  noteTd.append(note);tr.appendChild(noteTd);
   const actionTd=document.createElement('td');if(q.is_verified===false){const verify=document.createElement('button');verify.type='button';verify.className='btn small quote-verify-button';verify.textContent='VERIFY';verify.onclick=()=>openQuoteVerification(q.id);actionTd.appendChild(verify)}else{const label=document.createElement('span');label.className='quote-verified-label';label.textContent='VERIFIED';actionTd.appendChild(label)}if(q.quote_data?.imported&&!q.original_pdf_path){const pending=document.createElement('span');pending.className='quote-pdf-pending';pending.textContent='PDF PENDING';actionTd.appendChild(pending)}const open=document.createElement('button');
   open.className='btn outline small';open.type='button';open.textContent='Open';
   open.addEventListener('click',()=>openQuote(q.id));actionTd.appendChild(open);
