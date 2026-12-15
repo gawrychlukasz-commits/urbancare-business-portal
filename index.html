@@ -344,7 +344,7 @@ body{
 </div><div class="toolbar"><button type="submit" class="btn" id="clientSave">Save client</button><button class="btn outline" type="button" id="clientCancel">Cancel / New</button></div></form></div></section>
 <section class="section hide" id="quotes">
 <div class="panel no-print"><div class="heading"><div><h2>Quote register</h2><p class="muted">Imported quotes require your review and original PDF.</p></div><button type="button" class="btn outline small" id="quotesRefresh">Refresh</button></div>
-<p id="quotesStatus" class="smallnote" role="status">Waiting for connection…</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px;margin:12px 0"><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Total quotes sent</div><strong id="quoteSentCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Quotes approved</div><strong id="quoteApprovedCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Approval rate</div><strong id="quoteApprovalRate" style="font-size:25px;color:#21723a">—</strong></div></div><p class="smallnote">Approval rate = approved ÷ issued quotes (sent, approved, declined, or records with a recorded sent date). Drafts and TEST excluded.</p><p id="quotesStatus" class="smallnote" role="status">Waiting for connection…</p>
 <table class="table"><thead><tr><th>Quote</th><th>Client</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="quotesRows"></tbody></table></div>
 <div class="panel no-print hide" id="quoteVerifyPanel"><h2>Verify imported quote</h2><p id="qVerifyDetails" class="smallnote" style="white-space:pre-line"></p><div class="field span"><label for="qVerifyPdf">Original PDF (maximum 10 MB)</label><input type="file" id="qVerifyPdf" accept="application/pdf,.pdf"></div><p id="qVerifyStatus" class="smallnote" role="status"></p><div class="toolbar"><button class="btn" type="button" id="qVerifyConfirm">Upload PDF &amp; VERIFY</button><button type="button" class="btn outline" id="qVerifyCancel">Cancel</button></div></div><div class="panel no-print" id="importExistingQuotePanel">
 <div class="heading"><div><h2>Import existing quote</h2><p class="muted">Store a PDF you created or sent outside BPL, such as Tribe Padel 1806 or Padel Point 1808.</p></div><span class="status draft">Original PDF</span></div>
@@ -1587,6 +1587,12 @@ function refreshQuotePreview(){
    'PREPARED FOR REVIEW — QUOTATION NOT YET ISSUED';
 }
 function renderQuoteRows(){
+ const issued=quoteRecords.filter(q=>!['draft','test'].includes(q.status)&&(['sent','approved','declined'].includes(q.status)||q.sent_date));
+ const approved=issued.filter(q=>q.status==='approved').length;
+ $('quoteSentCount').textContent=issued.length;
+ $('quoteApprovedCount').textContent=approved;
+ $('quoteApprovalRate').textContent=issued.length?(100*approved/issued.length).toFixed(1).replace(/\.0$/,'')+'%':'—';
+
  const tbody=$('quotesRows');tbody.replaceChildren();
  const ordered=[...quoteRecords].sort((a,b)=>Number(a.status==='test')-Number(b.status==='test')||Number(a.is_verified===false)-Number(b.is_verified===false)||Date.parse(b.updated_at||0)-Date.parse(a.updated_at||0));
  for(const q of ordered){
