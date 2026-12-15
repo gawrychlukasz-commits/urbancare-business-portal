@@ -508,7 +508,7 @@ body{
 <div class="toolbar"><button class="btn outline" id="fillEmail" type="button">Generate email from invoice</button><button class="btn outline" id="copyEmail" type="button">Copy email text</button></div>
 <p class="smallnote">Automatic Outlook Drafts and PDF attachment will be connected after secure Microsoft account authorisation. For the first invoice, we can prepare the actual Outlook draft here after you upload the approved PDF. Nothing will be emailed without your confirmation.</p>
 </div></section>
-<section class="section hide" id="payments"><div class="panel"><h2>Payment tracking</h2><p class="muted">Planned statuses: draft, sent, partially paid, paid and overdue. Payment entries will be stored securely and linked to invoices after backend integration.</p><div class="empty">No real payment records in this preview.</div></div></section>
+<section class="section hide" id="payments"><div class="panel"><div class="heading"><div><h2>Payments received</h2><p class="muted">Automatically linked to invoices marked Paid in Invoice History.</p></div><button type="button" class="btn outline small" id="paymentsRefresh">Refresh</button></div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><span>Total marked paid</span><strong id="paymentsTotal">—</strong></div><div class="stat"><span>Paid invoices</span><strong id="paymentsCount">—</strong></div></div><p class="smallnote" id="paymentsStatus">Sign in to load payments.</p><div style="overflow:auto"><table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Invoice date</th><th>Amount (AUD)</th><th>Status</th><th>PDF</th></tr></thead><tbody id="paymentsRows"></tbody></table></div><p class="smallnote">Invoice date is not payment date. Partial payments are excluded because the amount received is not recorded.</p></div></section>
 <section class="section hide" id="expenses">
 <div class="panel no-print">
  <div class="heading"><div><h2>Business expenses</h2><p class="muted">Keep business purchases and operating costs separate from client invoices. Amounts are recorded as paid; not classified for tax or GST purposes.</p></div><button class="btn outline small" id="expenseRefresh" type="button">Refresh expenses</button></div>
@@ -553,7 +553,7 @@ const SB_URL='https://ysztlxvekbnqoikkvuii.supabase.co';
 const SB_PUBLISHABLE='sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji';
 let sb=null;
 function setAuthMessage(message,isError=false){$('authStatus').textContent=isError?'':' '+message;$('authError').textContent=isError?message:'';}
-function showLoggedOut(){authUser=null;expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
+function showLoggedOut(){authUser=null;$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
 async function showLoggedIn(user){
  if(!user)return showLoggedOut();
  authUser=user;document.body.classList.remove('auth-locked');$('signedInEmail').textContent=user.email||'Signed in';
@@ -927,16 +927,25 @@ $('openInvoiceOutlook').addEventListener('click',()=>{
 });
 $('closeInvoiceReminder').addEventListener('click',()=>$('invoiceReminderDialog').close());
 
+function renderPayments(records){
+ const paid=records.filter(x=>x.issue_status!=='void'&&x.payment_status==='paid');
+ $('paymentsTotal').textContent=aud(paid.reduce((n,x)=>n+Number(x.amount_aud||0),0));
+ $('paymentsCount').textContent=paid.length;
+ $('paymentsStatus').textContent=paid.length?'Synced with Invoice History.':'No invoices marked paid.';
+ const body=$('paymentsRows');body.replaceChildren();
+ for(const inv of paid){const tr=document.createElement('tr');tr.className='invoice-paid-row';tr.style.background='#e6f6eb';const c=clientRecords.find(x=>x.id===inv.client_id);for(const value of [inv.invoice_number,c?.business_name||'Client record',inv.issue_date,aud(Number(inv.amount_aud||0)),'Paid']){const td=document.createElement('td');td.textContent=value;tr.append(td)}const td=document.createElement('td');if(inv.pdf_path){const b=document.createElement('button');b.type='button';b.className='btn outline small';b.textContent='Open PDF';b.onclick=()=>openInvoicePdf(inv.pdf_path);td.append(b)}else td.textContent='—';tr.append(td);body.append(tr)}
+}
+$('paymentsRefresh').addEventListener('click',()=>loadInvoiceHistory());
 async function loadInvoiceHistory(){
  if(!sb||!authUser)return;
  const status=$('invoiceHistoryStatus');
- status.textContent='Loading invoice history…';
+ status.textContent='Loading invoice history…';$('paymentsStatus').textContent='Refreshing payments…';
  const {data,error}=await sb.from('invoice_history')
    .select('id,invoice_number,issue_date,amount_aud,issue_status,payment_status,client_id,pdf_path')
    .order('issue_date',{ascending:false});
  if(error){
    status.textContent='Invoice history is not set up yet. Run database/002_invoice_history.sql in Supabase before using it. ('+error.message+')';
-   $('invoiceHistoryRows').replaceChildren();
+   $('invoiceHistoryRows').replaceChildren();$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Unable to load invoice history.';
    $('statInvoiced').textContent='—';
    $('statInvoiceCount').textContent='—';
    return;
@@ -944,6 +953,7 @@ async function loadInvoiceHistory(){
  // Outstanding invoices first, void records next, paid invoices last; newest first within each group.
  const paymentRank=inv=>inv.payment_status==='paid'?2:inv.issue_status==='void'?1:0;
  issuedInvoices=(data||[]).sort((a,b)=>paymentRank(a)-paymentRank(b)||String(b.issue_date||'').localeCompare(String(a.issue_date||'')));
+ renderPayments(issuedInvoices);
  const tbody=$('invoiceHistoryRows');tbody.replaceChildren();
  for(const inv of issuedInvoices){
    const c=clientRecords.find(x=>x.id===inv.client_id);
