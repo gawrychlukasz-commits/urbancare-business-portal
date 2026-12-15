@@ -299,6 +299,16 @@ body{
 .expense-action-icon:disabled{opacity:.55;cursor:wait}
 .expense-action-delete{color:#a83935}
 .expense-action-delete:hover{background:#fff0ee;border-color:#e7aaa5}
+.expense-tax-stats{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.expense-tax-stats .stat{min-width:0}
+.expense-tax-stats .stat strong{overflow-wrap:anywhere}
+.expense-tax-controls{display:grid;grid-template-columns:160px minmax(220px,1fr) 180px;gap:10px;margin:12px 0 5px}
+.expense-tax-controls .field{min-width:0}
+.expense-tax-controls .field label{font-size:12px}
+.expense-tax-controls input,.expense-tax-controls select{width:100%;min-width:0}
+.expense-tax-note{font-size:12px;color:#627066;line-height:1.5;max-width:1020px}
+@media(max-width:850px){.expense-tax-controls{grid-template-columns:1fr 1fr}.expense-tax-controls .field:nth-child(2){grid-column:1/-1;grid-row:2}}
+@media(max-width:650px){.expense-tax-stats{grid-template-columns:1fr 1fr!important}.expense-tax-stats .stat:nth-child(3){grid-column:1/-1}.expense-tax-controls{grid-template-columns:1fr}.expense-tax-controls .field:nth-child(2){grid-column:auto;grid-row:auto}}
 </style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>.client-detail-trigger{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;text-align:left}#clientDetailCloud{position:fixed;z-index:9999;width:min(440px,calc(100vw - 16px));max-height:80vh;overflow:auto;background:#fff;color:#202820;border:1px solid #c8d3c8;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0003;font-size:13px;box-sizing:border-box}#clientDetailCloud[hidden]{display:none}#clientDetailCloud dl{display:grid;grid-template-columns:105px 1fr;gap:7px 12px;margin:14px 0 0}#clientDetailCloud dt{color:#586458;font-weight:600}#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.client-detail-close{float:right;border:0;background:none;font-size:22px;cursor:pointer}</style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -524,7 +534,17 @@ body{
 <p id="downloadReceiptsStatus" class="smallnote" role="status" aria-live="polite">Download a ZIP backup of all stored receipt photos and PDFs.</p>
 <p class="smallnote"><a href="https://bpl.urbancare.au/bills/" target="_blank" rel="noopener noreferrer"><strong>Open URBANCARE Bills — mobile-friendly expense entry</strong></a> · Uses the same secure expense records.</p>
  <p id="expenseStatus" role="status" class="smallnote">Sign in to load expenses.</p>
- <div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:12px 0 20px"><div class="stat"><span>Total recorded</span><strong id="expenseTotal">—</strong><small>All saved expense entries</small></div><div class="stat"><span>Number of expenses</span><strong id="expenseCount">—</strong><small>Owner-only records</small></div></div>
+ <div class="stats expense-tax-stats" style="margin:12px 0 12px">
+ <div class="stat"><span>Total recorded</span><strong id="expenseTotal">—</strong><small>All saved expense entries</small></div>
+ <div class="stat"><span>Number of expenses</span><strong id="expenseCount">—</strong><small>Owner-only records</small></div>
+ <div class="stat"><span>Estimated income tax saving</span><strong id="expenseTaxSaving">—</strong><small id="expenseTaxSavingCaption">Enter annual income below · not a refund estimate</small></div>
+ </div>
+ <div class="expense-tax-controls">
+  <div class="field"><label for="expenseTaxYear">Financial year</label><select id="expenseTaxYear"><option value="2026">2025–26</option><option value="2027" selected>2026–27</option></select></div>
+  <div class="field"><label for="expenseAnnualIncome">Estimated annual taxable income (AUD), before these deductions</label><input id="expenseAnnualIncome" type="number" min="0" step="100" inputmode="decimal" placeholder="Enter income (salary + business)"></div>
+  <div class="field"><label for="expenseDeductibleShare">Eligible deductible share (%)</label><input id="expenseDeductibleShare" type="number" min="0" max="100" step="1" value="100"></div>
+ </div>
+ <p class="smallnote expense-tax-note" id="expenseTaxExplanation">Estimate uses this financial year's recorded expenses × eligible deductible share, then compares Australian resident income tax before and after deductions. A 100% share is a hypothetical assumption, not confirmation every receipt is deductible. The result excludes Medicare levy, offsets, depreciation, and other tax adjustments. Actual tax refund depends on total income, tax withheld and ATO assessment.</p>
  <div class="toolbar" style="margin:12px 0"><input id="expenseSearch" placeholder="Search supplier or description" aria-label="Search expenses"><select id="expenseCategoryFilter" aria-label="Filter expense category"><option value="">All categories</option></select></div>
  <div style="overflow:auto"><table class="table"><thead><tr><th>Date</th><th>Supplier</th><th>Category</th><th>Description</th><th>Amount (AUD)</th><th>Receipt ref.</th><th>Actions</th></tr></thead><tbody id="expenseRows"><tr><td colspan="7">No records loaded.</td></tr></tbody></table></div>
 </div>
@@ -1433,6 +1453,40 @@ let expenseRecords=[],activeExpenseId=null;
  const today=new Date(),local=new Date(today.getTime()-today.getTimezoneOffset()*60000);
  $('expenseDate').value=local.toISOString().slice(0,10);
 })();
+// Ordinary Australian resident rates for the supported tax years, excluding Medicare levy.
+function australianResidentIncomeTax(income,yearEnd){
+ const y=Math.max(0,Number(income)||0);
+ const midRate=yearEnd===2026?0.16:0.15; // 2025-26 / 2026-27
+ const bands=[[18200,0],[45000,midRate],[135000,0.30],[190000,0.37],[Infinity,0.45]];
+ let last=0,tax=0;
+ for(const [limit,rate] of bands){
+  tax+=Math.max(0,Math.min(y,limit)-last)*rate;
+  last=limit;
+  if(y<=limit)break;
+ }
+ return tax;
+}
+function updateExpenseTaxEstimate(){
+ const year=Number($('expenseTaxYear').value);
+ const start=(year-1)+'-07-01',end=year+'-06-30';
+ const amount=expenseRecords.filter(e=>e.expense_date>=start&&e.expense_date<=end)
+  .reduce((sum,e)=>sum+Number(e.amount_aud||0),0);
+ const incomeText=$('expenseAnnualIncome').value.trim(),income=Number(incomeText);
+ const shareText=$('expenseDeductibleShare').value.trim(),share=Number(shareText);
+ const result=$('expenseTaxSaving'),caption=$('expenseTaxSavingCaption');
+ if(!incomeText||!Number.isFinite(income)||income<0||!shareText||!Number.isFinite(share)||share<0||share>100){
+  result.textContent='—';
+  caption.textContent='Enter valid income and deductible share to calculate';
+  return;
+ }
+ const eligible=amount*share/100;
+ const saving=australianResidentIncomeTax(income,year)-australianResidentIncomeTax(Math.max(0,income-eligible),year);
+ result.textContent=aud(Math.max(0,saving));
+ caption.textContent='From '+aud(amount)+' recorded in '+(year-1)+'–'+String(year).slice(-2)+'; '+share+'% assumed deductible';
+}
+$('expenseTaxYear').addEventListener('change',updateExpenseTaxEstimate);
+$('expenseAnnualIncome').addEventListener('input',updateExpenseTaxEstimate);
+$('expenseDeductibleShare').addEventListener('input',updateExpenseTaxEstimate);
 function renderExpenses(){
  const category=$('expenseCategoryFilter').value,search=$('expenseSearch').value.trim().toLocaleLowerCase('en-AU');
  const rows=expenseRecords.filter(x=>(!category||x.category===category)&&
@@ -1469,6 +1523,7 @@ function renderExpenses(){
  if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=7;td.textContent='No matching expenses recorded.';tr.appendChild(td);tbody.appendChild(tr);}
  $('expenseCount').textContent=expenseRecords.length;
  $('expenseTotal').textContent=aud(expenseRecords.reduce((n,e)=>n+Number(e.amount_aud||0),0));
+ updateExpenseTaxEstimate();
 }
 async function loadExpenses(){
  if(!authUser||!sb)return;
