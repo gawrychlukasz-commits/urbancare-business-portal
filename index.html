@@ -508,7 +508,7 @@ body{
 <div class="toolbar"><button class="btn outline" id="fillEmail" type="button">Generate email from invoice</button><button class="btn outline" id="copyEmail" type="button">Copy email text</button></div>
 <p class="smallnote">Automatic Outlook Drafts and PDF attachment will be connected after secure Microsoft account authorisation. For the first invoice, we can prepare the actual Outlook draft here after you upload the approved PDF. Nothing will be emailed without your confirmation.</p>
 </div></section>
-<section class="section hide" id="payments"><div class="panel"><div class="heading"><div><h2>Payments received</h2><p class="muted">Automatically linked to invoices marked Paid in Invoice History.</p></div><button type="button" class="btn outline small" id="paymentsRefresh">Refresh</button></div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><span>Total marked paid</span><strong id="paymentsTotal">—</strong></div><div class="stat"><span>Paid invoices</span><strong id="paymentsCount">—</strong></div></div><p class="smallnote" id="paymentsStatus">Sign in to load payments.</p><div style="overflow:auto"><table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Invoice date</th><th>Amount (AUD)</th><th>Status</th><th>PDF</th></tr></thead><tbody id="paymentsRows"></tbody></table></div><p class="smallnote">Invoice date is not payment date. Partial payments are excluded because the amount received is not recorded.</p></div></section>
+<section class="section hide" id="payments"><div class="panel"><div class="heading"><div><h2>Payments received</h2><p class="muted">Automatically linked to invoices marked Paid in Invoice History.</p></div><button type="button" class="btn outline small" id="paymentsRefresh">Refresh</button></div><div class="stats" style="grid-template-columns:repeat(2,minmax(0,1fr))"><div class="stat"><span>Total marked paid</span><strong id="paymentsTotal">—</strong></div><div class="stat"><span>Paid invoices</span><strong id="paymentsCount">—</strong></div></div><div class="toolbar" style="margin:14px 0"><label for="paymentFY">Financial year (1 July – 30 June)</label><select id="paymentFY"></select><button type="button" class="btn" id="paymentReport">Generate report (PDF)</button></div><p class="smallnote">Reports group paid invoices by invoice issue date, not actual receipt date.</p><p class="smallnote" id="paymentsStatus">Sign in to load payments.</p><div style="overflow:auto"><table class="table"><thead><tr><th>Invoice</th><th>Client</th><th>Invoice date</th><th>Amount (AUD)</th><th>Status</th><th>PDF</th></tr></thead><tbody id="paymentsRows"></tbody></table></div><p class="smallnote">Invoice date is not payment date. Partial payments are excluded because the amount received is not recorded.</p></div></section>
 <section class="section hide" id="expenses">
 <div class="panel no-print">
  <div class="heading"><div><h2>Business expenses</h2><p class="muted">Keep business purchases and operating costs separate from client invoices. Amounts are recorded as paid; not classified for tax or GST purposes.</p></div><button class="btn outline small" id="expenseRefresh" type="button">Refresh expenses</button></div>
@@ -928,6 +928,10 @@ $('openInvoiceOutlook').addEventListener('click',()=>{
 $('closeInvoiceReminder').addEventListener('click',()=>$('invoiceReminderDialog').close());
 
 function renderPayments(records){
+ const fy=$('paymentFY'),now=new Date(),current=now.getFullYear()-(now.getMonth()<6?1:0),selected=fy.value;
+ const years=new Set([current,current-1]);for(const inv of records){if(/^\d{4}-\d{2}-\d{2}$/.test(inv.issue_date||'')){const y=Number(inv.issue_date.slice(0,4))-(Number(inv.issue_date.slice(5,7))<7?1:0);years.add(y)}}
+ fy.replaceChildren(...[...years].sort((a,b)=>b-a).map(y=>new Option(y+'–'+(y+1),String(y))));fy.value=years.has(Number(selected))?selected:String(current);
+
  const paid=records.filter(x=>x.issue_status!=='void'&&x.payment_status==='paid');
  $('paymentsTotal').textContent=aud(paid.reduce((n,x)=>n+Number(x.amount_aud||0),0));
  $('paymentsCount').textContent=paid.length;
@@ -936,6 +940,18 @@ function renderPayments(records){
  for(const inv of paid){const tr=document.createElement('tr');tr.className='invoice-paid-row';tr.style.background='#e6f6eb';const c=clientRecords.find(x=>x.id===inv.client_id);for(const value of [inv.invoice_number,c?.business_name||'Client record',inv.issue_date,aud(Number(inv.amount_aud||0)),'Paid']){const td=document.createElement('td');td.textContent=value;tr.append(td)}const td=document.createElement('td');if(inv.pdf_path){const b=document.createElement('button');b.type='button';b.className='btn outline small';b.textContent='Open PDF';b.onclick=()=>openInvoicePdf(inv.pdf_path);td.append(b)}else td.textContent='—';tr.append(td);body.append(tr)}
 }
 $('paymentsRefresh').addEventListener('click',()=>loadInvoiceHistory());
+$('paymentReport').addEventListener('click',()=>{
+ if(!authUser||$('paymentsStatus').textContent==='Refreshing payments…'||$('paymentsStatus').textContent==='Unable to load invoice history.')return alert('Refresh payments before generating a report.');
+ const y=Number($('paymentFY').value);if(!y)return alert('Select a financial year.');
+ const start=y+'-07-01',end=(y+1)+'-06-30';
+ const rows=issuedInvoices.filter(x=>x.issue_status!=='void'&&x.payment_status==='paid'&&x.issue_date>=start&&x.issue_date<=end).sort((a,b)=>a.issue_date.localeCompare(b.issue_date));
+ if(!window.jspdf?.jsPDF)return alert('PDF library unavailable. Refresh and try again.');
+ const doc=new jspdf.jsPDF('p','mm','a4');let pos=0;
+ function header(){doc.setFont('helvetica','bold');doc.setFontSize(23);doc.text('URBANCARE',15,19);doc.setFontSize(10);doc.text('EXTERIOR PROPERTY CARE',15,25);doc.setFontSize(16);doc.text('Financial year payment report',15,37);doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text('1 July '+y+' to 30 June '+(y+1),15,44);doc.text('Paid invoices grouped by invoice issue date, not receipt date.',15,50);doc.setFont('helvetica','bold');doc.text('Invoice / date',15,61);doc.text('Client',75,61);doc.text('Amount (AUD)',195,61,{align:'right'});doc.line(15,64,195,64);pos=70;doc.setFont('helvetica','normal');}
+ header();for(const inv of rows){const c=clientRecords.find(x=>x.id===inv.client_id);const name=doc.splitTextToSize(c?.business_name||'Client record',78);const ref=doc.splitTextToSize(String(inv.invoice_number||'')+' / '+inv.issue_date,55);const h=Math.max(name.length,ref.length)*5+5;if(pos+h>270){doc.addPage();header()}doc.text(ref,15,pos);doc.text(name,75,pos);doc.text(aud(Number(inv.amount_aud||0)),195,pos,{align:'right'});pos+=h;doc.line(15,pos-3,195,pos-3)}
+ if(pos>255){doc.addPage();header()}doc.setFont('helvetica','bold');doc.text('Total marked paid ('+rows.length+' invoices)',15,pos+8);doc.text(aud(rows.reduce((n,x)=>n+Number(x.amount_aud||0),0)),195,pos+8,{align:'right'});doc.setFont('helvetica','normal');doc.setFontSize(9);doc.text('Excludes partial payments and void invoices. Not a cash-basis tax report.',15,pos+16);doc.save('URBANCARE_Payments_FY_'+y+'-'+(y+1)+'.pdf');
+});
+
 async function loadInvoiceHistory(){
  if(!sb||!authUser)return;
  const status=$('invoiceHistoryStatus');
