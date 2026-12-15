@@ -507,6 +507,7 @@ body{
 <table class="table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td id="previewService"></td><td id="previewQty"></td><td id="previewRate"></td><td id="previewAmount" style="text-align:right"></td></tr><tr id="previewExtraRow" class="hide"><td id="previewExtraDesc"></td><td id="previewExtraQty"></td><td id="previewExtraRate"></td><td id="previewExtraAmount" style="text-align:right"></td></tr></tbody></table><p class="smallnote">GST not charged — URBANCARE is not registered for GST.</p><hr class="sep"><div class="invoice-total"><span>TOTAL DUE</span><strong id="previewTotal"></strong></div><hr class="sep"><div class="two"><div><b>Payment details</b><p class="smallnote" style="white-space:pre-line" id="previewPay"></p></div><div><b>Notes</b><p class="smallnote" style="white-space:pre-line" id="previewNotes"></p></div></div><div class="invoice-footer"><b>PREPARED FOR REVIEW — NOT YET ISSUED</b><span>Confirm customer, invoice number, payment details and amounts before sending.</span></div></div>
 <div class="invoice-download-controls no-print">
  <button type="button" class="btn" id="downloadInvoicePdf">⬇ Download invoice PDF</button>
+ <button type="button" class="btn outline" id="approveInvoiceHistory">✓ Approve & add to Invoice History</button>
  <span id="downloadInvoicePdfStatus" class="smallnote" role="status">Download this exact generated invoice preview as an A4 PDF.</span>
 </div>
 <div class="panel no-print" id="importExistingInvoicePanel">
@@ -1451,6 +1452,41 @@ $('refreshSavedInvoice').onclick=loadSavedInvoiceDrafts;
 $('newInvoiceDraft').onclick=newInvoiceDraft;
 // Export rendered preview to one-page A4 PDF without using browser print CSS.
 // Download the rendered invoice preview itself (not the different browser-print layout).
+// One renderer for the actual invoice preview, whether downloading or archiving.
+// The archived PDF is generated from the same design, with an accurate footer.
+async function buildInvoicePdfBlob(forHistory=false){
+ if(typeof window.html2canvas!=='function'||!window.jspdf?.jsPDF)
+  throw new Error('PDF library unavailable. Refresh BPL and try again.');
+ await document.fonts?.ready;
+ const preview=$('invoicePreview');
+ const canvas=await window.html2canvas(preview,{
+  scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',
+  scrollX:0,scrollY:0,windowWidth:Math.max(window.innerWidth,1100),
+  onclone(doc){
+   const inv=doc.getElementById('invoicePreview');
+   if(!inv)return;
+   doc.body.appendChild(inv);
+   doc.documentElement.style.width='1100px';
+   doc.body.style.cssText='margin:0!important;padding:0!important;width:1100px!important;min-width:1100px!important;background:#fff!important';
+   inv.style.cssText='display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:790px!important;max-width:790px!important;min-height:970px!important;margin:0!important;box-shadow:none!important;background:white!important;color:#17211b!important;';
+   if(forHistory){
+    const footer=inv.querySelector('.invoice-footer');
+    if(footer){
+     const heading=footer.querySelector('b'),detail=footer.querySelector('span');
+     if(heading)heading.textContent='APPROVED INVOICE — RECORDED IN INVOICE HISTORY';
+     if(detail)detail.textContent='Registered in URBANCARE BPL. Email delivery and payment are not confirmed by this record.';
+    }
+   }
+  }
+ });
+ if(canvas.width<500||canvas.height<500)throw new Error('Invoice preview capture is incomplete');
+ const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+ const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight(),margin=4;
+ const ratio=Math.min((pw-margin*2)/canvas.width,(ph-margin*2)/canvas.height);
+ const dw=canvas.width*ratio,dh=canvas.height*ratio;
+ pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pw-dw)/2,(ph-dh)/2,dw,dh,undefined,'FAST');
+ return pdf.output('blob');
+}
 async function downloadInvoicePdf(){
  const button=$('downloadInvoicePdf'),topButton=$('printInvoice'),status=$('downloadInvoicePdfStatus');
  if(button.disabled)return;
@@ -1458,46 +1494,88 @@ async function downloadInvoicePdf(){
   status.textContent='Complete the red-highlighted invoice fields first.';return;
  }
  if(!updateInvoice()){status.textContent='Please correct the invoice details first.';return}
- if(typeof window.html2canvas!=='function'||!window.jspdf?.jsPDF){
-  status.textContent='PDF library unavailable. Check your connection and refresh the page.';return;
- }
  button.disabled=true;topButton.disabled=true;status.textContent='Creating PDF from the invoice shown below…';
  try{
-  await document.fonts?.ready;
-  const preview=$('invoicePreview');
-  // Capture the current preview as laid out on screen, with no separate print CSS.
-  // Move its CLONED copy outside the responsive app columns so its 790px A4
-  // design cannot be squeezed by sidebar, screen size or scrolling position.
-  const canvas=await window.html2canvas(preview,{
-   scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',
-   scrollX:0,scrollY:0,
-   windowWidth:Math.max(window.innerWidth,1100),
-   onclone(doc){
-    const inv=doc.getElementById('invoicePreview');
-    if(!inv)return;
-    doc.body.appendChild(inv);
-    doc.documentElement.style.width='1100px';
-    doc.body.style.cssText='margin:0!important;padding:0!important;width:1100px!important;min-width:1100px!important;background:#fff!important';
-    inv.style.cssText='display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:790px!important;max-width:790px!important;min-height:970px!important;margin:0!important;box-shadow:none!important;background:white!important;color:#17211b!important;';
-    // Remove possible hover/selection effects from the clean PDF.
-    inv.querySelectorAll('button,input,textarea,select').forEach(el=>el.blur());
-   }
-  });
-  if(canvas.width<500||canvas.height<500)throw new Error('Invoice preview capture is incomplete');
-  const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-  const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
-  const margin=4;
-  const ratio=Math.min((pw-margin*2)/canvas.width,(ph-margin*2)/canvas.height);
-  const dw=canvas.width*ratio,dh=canvas.height*ratio;
-  // PNG avoids blurred JPEG text and preserves the preview colours and fine borders.
-  pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pw-dw)/2,(ph-dh)/2,dw,dh,undefined,'FAST');
+  const blob=await buildInvoicePdfBlob();
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
   const number=String($('previewNumber').textContent||'draft').replace(/[^A-Za-z0-9_-]/g,'_');
-  pdf.save('URBANCARE_Invoice_'+number+'.pdf');
-  status.textContent='Downloaded the invoice exactly from the generated preview below.';
+  link.href=url;link.download='URBANCARE_Invoice_'+number+'.pdf';
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  status.textContent='Downloaded the generated invoice preview as a PDF.';
  }catch(error){
-  status.textContent='Could not download the preview: '+(error?.message||'Unknown error')+'. Please try again.';
+  status.textContent='Could not download invoice: '+(error?.message||'Unknown error');
  }finally{button.disabled=false;topButton.disabled=false}
 }
+async function approveInvoiceToHistory(){
+ const button=$('approveInvoiceHistory'),status=$('downloadInvoicePdfStatus');
+ if(button.disabled)return;
+ if(!authUser||!sb){status.textContent='Sign in to save the invoice to history.';return}
+ if(!validateInvoiceFields('pdf')||!updateInvoice()){
+  status.textContent='Complete the highlighted invoice fields first.';return;
+ }
+ const clientId=$('invClient').value;
+ if(!clientRecords.some(c=>c.id===clientId)){
+  status.textContent='Select a saved client before approving the invoice.';return;
+ }
+ const number=String($('previewNumber').textContent||'').trim();
+ const date=$('invDate').value;
+ const qty=Number($('invQty').value),rate=Number($('invRate').value);
+ const extra=$('invExtraDesc').value.trim()?Number($('invExtraQty').value)*Number($('invExtraRate').value):0;
+ const amount=Math.round((qty*rate+extra)*100)/100;
+ if(!number||!/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)||!Number.isFinite(amount)||amount<0){
+  status.textContent='Check the invoice number, issue date and amount.';return;
+ }
+ // Never silently reuse an invoice number, even if a different client owns it.
+ // Check the database too: the locally loaded history could be stale.
+ const {data:existing,error:checkError}=await sb.from('invoice_history')
+  .select('id,invoice_number').eq('invoice_number',number).limit(1);
+ if(checkError){status.textContent='Unable to check for duplicate invoice numbers: '+checkError.message;return}
+ if(existing?.length){
+  status.textContent='Invoice '+number+' is already in Invoice History. It was not added again.';return;
+ }
+ if(!confirm('Approve invoice '+number+' for '+aud(amount)+' and add it to Invoice History with its PDF?\\n\\nThis creates a permanent issued invoice record (payment unconfirmed). It does NOT email the client or confirm that payment was received. Please send it separately if required.'))return;
+ button.disabled=true;$('downloadInvoicePdf').disabled=true;$('printInvoice').disabled=true;
+ let registeredId=null;
+ try{
+  status.textContent='Preparing approved invoice PDF…';
+  const blob=await buildInvoicePdfBlob(true);
+  if(blob.size>10485760)throw new Error('Invoice PDF exceeds the 10 MB storage limit');
+  status.textContent='Registering invoice '+number+'…';
+  const {data:id,error:registerError}=await sb.rpc('register_manual_invoice',{
+   p_client_id:clientId,p_invoice_number:number,p_issue_date:date,p_amount_aud:amount
+  });
+  if(registerError)throw registerError;
+  registeredId=id;
+  const path=authUser.id+'/'+id+'.pdf';
+  status.textContent='Saving PDF privately to invoice storage…';
+  const {error:uploadError}=await sb.storage.from('invoice-pdfs')
+   .upload(path,blob,{contentType:'application/pdf',upsert:false});
+  if(uploadError)throw uploadError;
+  const {error:attachError}=await sb.rpc('attach_manual_invoice_pdf',{
+   p_invoice_id:id,p_pdf_path:path
+  });
+  if(attachError)throw attachError;
+  await loadInvoiceHistory();
+  // Remove the approved draft only after the history record and PDF are confirmed.
+  if(activeDraftId){
+   const {error:deleteDraftError}=await sb.from('invoice_drafts').delete()
+    .eq('id',activeDraftId).eq('owner_id',authUser.id);
+   if(deleteDraftError)status.textContent='Invoice archived, but the old draft could not be removed: '+deleteDraftError.message;
+   else{activeDraftId=null;await loadSavedInvoiceDrafts()}
+  }
+  try{localStorage.removeItem(INV_KEY)}catch(e){}
+  status.textContent='Invoice '+number+' added to Invoice History with its PDF. Payment unconfirmed. No email sent.';
+  $('invoiceSaveStatus').textContent=status.textContent;
+ }catch(error){
+  status.textContent='Could not finish archiving invoice '+number+': '+(error?.message||'Unknown error')+
+   (registeredId?'. An invoice record may already exist; check Invoice History before retrying.':'');
+ }finally{
+  button.disabled=false;$('downloadInvoicePdf').disabled=false;$('printInvoice').disabled=false;
+ }
+}
+$('approveInvoiceHistory').addEventListener('click',approveInvoiceToHistory);
 $('downloadInvoicePdf').onclick=downloadInvoicePdf;
 $('printInvoice').onclick=downloadInvoicePdf;
 $('fillEmail').onclick=generateInvoiceEmail;
