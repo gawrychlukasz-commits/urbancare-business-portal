@@ -497,7 +497,7 @@ body{
 <div class="field span"><label for="invNotes">Invoice notes (editable)</label><textarea id="invNotes" rows="3" placeholder="Additional job details or payment note"></textarea></div>
 <div class="field span"><label for="invPay">Bank transfer instructions — placeholder until confirmed</label><textarea id="invPay" rows="3">Bank name: [TO CONFIRM]\nAccount name: [TO CONFIRM]\nBSB: [TO CONFIRM]\nAccount number: [TO CONFIRM]</textarea></div>
 </div>
-<div class="toolbar"><button class="btn" type="submit">Update preview</button><button class="btn outline" type="button" id="saveInvoice">Save draft to Supabase</button><button class="btn outline" type="button" id="newInvoiceDraft">New draft</button><button class="btn outline" type="button" id="printInvoice">Print / Save sample PDF</button></div>
+<div class="toolbar"><button class="btn" type="submit">Update preview</button><button class="btn outline" type="button" id="saveInvoice">Save draft to Supabase</button><button class="btn outline" type="button" id="newInvoiceDraft">New draft</button><button class="btn outline" type="button" id="printInvoice">Download preview PDF</button></div>
 <div id="invoiceValidationSummary" class="invoice-validation-summary hide" role="alert"></div><div class="muted" id="invoiceSaveStatus" role="status">Unsaved draft. Figures are examples until you verify actual work and agreed price.</div><div class="field" style="margin-top:14px"><label for="savedInvoiceDrafts">Saved invoice drafts — online</label><select id="savedInvoiceDrafts"><option value="">— New unsaved draft —</option></select></div><div class="toolbar"><button class="btn outline small" type="button" id="openSavedInvoice">Open selected draft</button><button class="btn outline small" type="button" id="refreshSavedInvoice">Refresh drafts</button></div><p class="smallnote">Drafts sync to your Supabase account. They do not allocate invoice numbers, issue invoices, or email customers. Invoice 11126 has already been sent and must not be reused.</p>
 </form></div>
 <div class="invoice" id="invoicePreview">
@@ -507,7 +507,7 @@ body{
 <table class="table"><thead><tr><th>Description</th><th>Qty</th><th>Rate</th><th style="text-align:right">Amount</th></tr></thead><tbody><tr><td id="previewService"></td><td id="previewQty"></td><td id="previewRate"></td><td id="previewAmount" style="text-align:right"></td></tr><tr id="previewExtraRow" class="hide"><td id="previewExtraDesc"></td><td id="previewExtraQty"></td><td id="previewExtraRate"></td><td id="previewExtraAmount" style="text-align:right"></td></tr></tbody></table><p class="smallnote">GST not charged — URBANCARE is not registered for GST.</p><hr class="sep"><div class="invoice-total"><span>TOTAL DUE</span><strong id="previewTotal"></strong></div><hr class="sep"><div class="two"><div><b>Payment details</b><p class="smallnote" style="white-space:pre-line" id="previewPay"></p></div><div><b>Notes</b><p class="smallnote" style="white-space:pre-line" id="previewNotes"></p></div></div><div class="invoice-footer"><b>PREPARED FOR REVIEW — NOT YET ISSUED</b><span>Confirm customer, invoice number, payment details and amounts before sending.</span></div></div>
 <div class="invoice-download-controls no-print">
  <button type="button" class="btn" id="downloadInvoicePdf">⬇ Download invoice PDF</button>
- <span id="downloadInvoicePdfStatus" class="smallnote" role="status">Download the invoice as an A4 PDF matching the on-screen preview.</span>
+ <span id="downloadInvoicePdfStatus" class="smallnote" role="status">Download this exact generated invoice preview as an A4 PDF.</span>
 </div>
 <div class="panel no-print" id="importExistingInvoicePanel">
 <div class="heading"><div><h2>Import existing invoice</h2><p class="muted">For invoices already sent outside BPL. Save the original PDF securely with the existing customer record.</p></div><span class="status draft">Manual import</span></div>
@@ -1450,45 +1450,56 @@ $('openSavedInvoice').onclick=openSavedInvoice;
 $('refreshSavedInvoice').onclick=loadSavedInvoiceDrafts;
 $('newInvoiceDraft').onclick=newInvoiceDraft;
 // Export rendered preview to one-page A4 PDF without using browser print CSS.
+// Download the rendered invoice preview itself (not the different browser-print layout).
 async function downloadInvoicePdf(){
- const button=$('downloadInvoicePdf'),status=$('downloadInvoicePdfStatus');
+ const button=$('downloadInvoicePdf'),topButton=$('printInvoice'),status=$('downloadInvoicePdfStatus');
  if(button.disabled)return;
- if(!validateInvoiceFields('pdf')){status.textContent='Complete the red-highlighted invoice details first.';return}
- if(!updateInvoice()){status.textContent='Correct the highlighted invoice details first.';return}
- if(typeof window.html2canvas!=='function'||!window.jspdf?.jsPDF){
-  status.textContent='PDF generator is unavailable. Check your internet connection and reload BPL.';return;
+ if(!validateInvoiceFields('pdf')){
+  status.textContent='Complete the red-highlighted invoice fields first.';return;
  }
- button.disabled=true;status.textContent='Generating invoice PDF…';
+ if(!updateInvoice()){status.textContent='Please correct the invoice details first.';return}
+ if(typeof window.html2canvas!=='function'||!window.jspdf?.jsPDF){
+  status.textContent='PDF library unavailable. Check your connection and refresh the page.';return;
+ }
+ button.disabled=true;topButton.disabled=true;status.textContent='Creating PDF from the invoice shown below…';
  try{
-  if(document.fonts?.ready)await document.fonts.ready;
+  await document.fonts?.ready;
   const preview=$('invoicePreview');
-  await Promise.all(Array.from(preview.querySelectorAll('img')).map(img=>img.complete?Promise.resolve():new Promise(resolve=>{
-   img.addEventListener('load',resolve,{once:true});img.addEventListener('error',resolve,{once:true});
-  })));
+  // Capture the current preview as laid out on screen, with no separate print CSS.
+  // Move its CLONED copy outside the responsive app columns so its 790px A4
+  // design cannot be squeezed by sidebar, screen size or scrolling position.
   const canvas=await window.html2canvas(preview,{
-   scale:2.5,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',
-   scrollX:0,scrollY:-window.scrollY,
-   windowWidth:Math.max(document.documentElement.clientWidth,1000),
+   scale:3,useCORS:true,allowTaint:false,backgroundColor:'#ffffff',
+   scrollX:0,scrollY:0,
+   windowWidth:Math.max(window.innerWidth,1100),
    onclone(doc){
     const inv=doc.getElementById('invoicePreview');
-    if(inv){inv.style.width='790px';inv.style.maxWidth='790px';inv.style.background='#ffffff';inv.style.boxShadow='none';}
+    if(!inv)return;
+    doc.body.appendChild(inv);
+    doc.documentElement.style.width='1100px';
+    doc.body.style.cssText='margin:0!important;padding:0!important;width:1100px!important;min-width:1100px!important;background:#fff!important';
+    inv.style.cssText='display:flex!important;flex-direction:column!important;box-sizing:border-box!important;width:790px!important;max-width:790px!important;min-height:970px!important;margin:0!important;box-shadow:none!important;background:white!important;color:#17211b!important;';
+    // Remove possible hover/selection effects from the clean PDF.
+    inv.querySelectorAll('button,input,textarea,select').forEach(el=>el.blur());
    }
   });
-  if(canvas.width<100||canvas.height<100)throw new Error('Preview could not be captured');
+  if(canvas.width<500||canvas.height<500)throw new Error('Invoice preview capture is incomplete');
   const pdf=new window.jspdf.jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
-  const w=pdf.internal.pageSize.getWidth(),h=pdf.internal.pageSize.getHeight(),margin=5;
-  const scale=Math.min((w-2*margin)/canvas.width,(h-2*margin)/canvas.height);
-  const dw=canvas.width*scale,dh=canvas.height*scale;
-  pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',(w-dw)/2,(h-dh)/2,dw,dh,undefined,'FAST');
+  const pw=pdf.internal.pageSize.getWidth(),ph=pdf.internal.pageSize.getHeight();
+  const margin=4;
+  const ratio=Math.min((pw-margin*2)/canvas.width,(ph-margin*2)/canvas.height);
+  const dw=canvas.width*ratio,dh=canvas.height*ratio;
+  // PNG avoids blurred JPEG text and preserves the preview colours and fine borders.
+  pdf.addImage(canvas.toDataURL('image/png'),'PNG',(pw-dw)/2,(ph-dh)/2,dw,dh,undefined,'FAST');
   const number=String($('previewNumber').textContent||'draft').replace(/[^A-Za-z0-9_-]/g,'_');
   pdf.save('URBANCARE_Invoice_'+number+'.pdf');
-  status.textContent='PDF generated from the invoice preview. Check Downloads.';
+  status.textContent='Downloaded the invoice exactly from the generated preview below.';
  }catch(error){
-  status.textContent='PDF generation failed: '+(error?.message||'Unknown error')+'. Please retry.';
- }finally{button.disabled=false}
+  status.textContent='Could not download the preview: '+(error?.message||'Unknown error')+'. Please try again.';
+ }finally{button.disabled=false;topButton.disabled=false}
 }
 $('downloadInvoicePdf').onclick=downloadInvoicePdf;
-$('printInvoice').onclick=()=>{if(!validateInvoiceFields('pdf'))return;if(updateInvoice())window.print()};
+$('printInvoice').onclick=downloadInvoicePdf;
 $('fillEmail').onclick=generateInvoiceEmail;
 $('copyEmail').onclick=()=>{const content='To: '+$('mailTo').value+'\nSubject: '+$('mailSubject').value+'\n\n'+$('mailBody').value;if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(content).then(()=>{$('invoiceSaveStatus').textContent='Email text copied.'}).catch(()=>alert('Copy failed; select the email text manually.'));}else alert('Clipboard unavailable. Select the email text manually.')};
 
