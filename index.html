@@ -1434,6 +1434,14 @@ function renderExpenses(){
   }
   const actions=document.createElement('td');
   const edit=document.createElement('button');edit.type='button';edit.className='btn outline small';edit.textContent='Edit';edit.addEventListener('click',()=>editExpense(exp.id));actions.appendChild(edit);
+  if(exp.receipt_path){
+   const receipt=document.createElement('button');receipt.type='button';
+   receipt.className='btn outline small';receipt.textContent='Open receipt';
+   receipt.style.marginLeft='5px';
+   receipt.title='Open the privately stored receipt photo or PDF';
+   receipt.addEventListener('click',()=>openExpenseReceipt(exp.receipt_path,receipt));
+   actions.appendChild(receipt);
+  }
   const del=document.createElement('button');del.type='button';del.className='btn outline small';del.textContent='Delete';del.style.marginLeft='5px';del.addEventListener('click',()=>deleteExpense(exp.id));actions.appendChild(del);
   tr.appendChild(actions);tbody.appendChild(tr);
  }
@@ -1444,7 +1452,7 @@ function renderExpenses(){
 async function loadExpenses(){
  if(!authUser||!sb)return;
  $('expenseStatus').textContent='Loading expenses…';
- const {data,error}=await sb.from('expenses').select('id,expense_date,supplier,category,description,amount_aud,receipt_reference,notes').order('expense_date',{ascending:false}).limit(1000);
+ const {data,error}=await sb.from('expenses').select('id,expense_date,supplier,category,description,amount_aud,receipt_reference,receipt_path,notes').order('expense_date',{ascending:false}).limit(1000);
  if(error){
   expenseRecords=[];renderExpenses();
   $('expenseStatus').textContent='Expense register not active. Run database/014_expenses_register.sql in Supabase. ('+error.message+')';
@@ -1452,7 +1460,25 @@ async function loadExpenses(){
  }
  expenseRecords=data||[];
  renderExpenses();
- $('expenseStatus').textContent=expenseRecords.length+' expenses saved in Supabase. Receipts are referenced by name/number only.';
+ $('expenseStatus').textContent=expenseRecords.length+' expenses saved in Supabase. Use Open receipt where an attachment is available.';
+}
+async function openExpenseReceipt(path,button){
+ if(!sb||!authUser||!path)return;
+ const original=button.textContent;button.disabled=true;button.textContent='Opening…';
+ // Open the tab immediately on user click to avoid browser pop-up blockers after await.
+ const tab=window.open('about:blank','_blank');
+ try{
+  const {data,error}=await sb.storage.from('expense-receipts').createSignedUrl(path,120);
+  if(error||!data?.signedUrl)throw error||new Error('Receipt could not be accessed');
+  if(tab){tab.location.replace(data.signedUrl);}
+  else{
+   // Some browsers block new tabs; a same-tab fallback still provides access.
+   window.location.assign(data.signedUrl);
+  }
+ }catch(error){
+  if(tab)tab.close();
+  alert('Could not open receipt: '+(error?.message||'Storage access unavailable'));
+ }finally{button.disabled=false;button.textContent=original}
 }
 function clearExpense(){
  activeExpenseId=null;
