@@ -345,10 +345,10 @@ body{
 <section class="section hide" id="quotes">
 <div class="panel no-print"><div class="heading"><div><h2>Quote register</h2><p class="muted">Imported quotes require your review and original PDF.</p></div><button type="button" class="btn outline small" id="quotesRefresh">Refresh</button></div>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin:12px 0"><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Total quotes sent</div><strong id="quoteSentCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Quotes approved</div><strong id="quoteApprovedCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Approval rate</div><strong id="quoteApprovalRate" style="font-size:25px;color:#21723a">—</strong></div></div><p class="smallnote">Approval rate = approved ÷ issued quotes (sent, approved, declined, or records with a recorded sent date). Drafts and TEST excluded.</p><p id="quotesStatus" class="smallnote" role="status">Waiting for connection…</p>
-<table class="table"><thead><tr><th>Quote</th><th>Client</th><th>Amount</th><th>Status</th><th>Actions</th></tr></thead><tbody id="quotesRows"></tbody></table></div>
+<table class="table"><thead><tr><th>Quote</th><th>Client</th><th>Amount</th><th>Status</th><th>Internal notes</th><th>Actions</th></tr></thead><tbody id="quotesRows"></tbody></table></div>
 <div class="panel no-print hide" id="quoteVerifyPanel"><h2>Verify imported quote</h2><p id="qVerifyDetails" class="smallnote" style="white-space:pre-line"></p><div class="field span"><label for="qVerifyPdf">Original PDF (maximum 10 MB)</label><input type="file" id="qVerifyPdf" accept="application/pdf,.pdf"></div><p id="qVerifyStatus" class="smallnote" role="status"></p><div class="toolbar"><button class="btn" type="button" id="qVerifyConfirm">Upload PDF &amp; VERIFY</button><button type="button" class="btn outline" id="qVerifyCancel">Cancel</button></div></div><div class="panel no-print" id="importExistingQuotePanel">
 <div class="heading"><div><h2>Import existing quote</h2><p class="muted">Store a PDF you created or sent outside BPL, such as Tribe Padel 1806 or Padel Point 1808.</p></div><span class="status draft">Original PDF</span></div>
-<form id="existingQuoteForm"><div class="fields">
+<form id="existingQuoteForm"><div class="field" style="max-width:360px;margin:8px 0 12px auto"><label for="qImportNote">Internal quote notes (optional)</label><textarea id="qImportNote" rows="2" maxlength="500" placeholder="Short description or follow-up note"></textarea></div><div class="fields">
 <div class="field span"><label for="qImportClient">Client — saved client register</label><select id="qImportClient" required><option value="">— Select client —</option></select></div>
 <div class="field"><label for="qImportNumber">Original quote number</label><input id="qImportNumber" maxlength="50" required placeholder="e.g. 1808"></div>
 <div class="field"><label for="qImportDate">Original quote date</label><input id="qImportDate" type="date" required></div>
@@ -363,7 +363,7 @@ body{
 <p id="qImportMessage" class="smallnote" role="status">Private Supabase PDF storage will be enabled after the database setup.</p>
 </form></div>
 <div class="panel no-print"><div class="heading"><h2 id="quoteFormTitle">New quotation</h2><span class="status draft">Draft</span></div>
-<form id="quoteForm">
+<form id="quoteForm"><div class="field" style="max-width:360px;margin:8px 0 12px auto"><label for="qInternalNote">Internal quote notes (not on PDF)</label><textarea id="qInternalNote" rows="2" maxlength="500" placeholder="e.g. Weekly glass clean / cage dusting"></textarea></div>
 <div class="fields">
 <div class="field"><label for="qClient">Client *</label><select id="qClient" required><option value="">— Select active client —</option></select></div>
 <div class="field"><label for="qNumber">Quote number (unique, optional for draft)</label><input id="qNumber" maxlength="50" placeholder="Enter next unused number"></div>
@@ -1497,7 +1497,7 @@ $('expenseSearch').addEventListener('input',renderExpenses);
 $('expenseCategoryFilter').addEventListener('change',renderExpenses);
 
 /* URBANCARE Quotes: editable drafts and owner-only quote register. */
-const Q_FIELDS=['qFrequency','qStartDate','qChangeSummary','qCoverage','qTermination','qNumber','qDate','qValidity','qTitle','qScope','qMethod','qExclusions','qOption1','qPrice1','qOption2','qPrice2','qSelected','qCustomTotal','qExtras','qArrangements'];
+const Q_FIELDS=['qInternalNote','qFrequency','qStartDate','qChangeSummary','qCoverage','qTermination','qNumber','qDate','qValidity','qTitle','qScope','qMethod','qExclusions','qOption1','qPrice1','qOption2','qPrice2','qSelected','qCustomTotal','qExtras','qArrangements'];
 let quoteRecords=[],activeQuoteId=null,activeQuoteImagePath=null,previewQuoteImageUrl=null,activeQuoteSourceId=null,activeQuoteKind='standard';
 const QUOTE_STATUSES=['draft','test','sent','approved','declined','cancelled','archived'];
 function initQuoteDate(){
@@ -1646,6 +1646,7 @@ function renderQuoteRows(){
     await loadQuotes();
   });
   statusTd.appendChild(sel);if(q.delivery_method){const label=document.createElement('div');label.className='quote-delivery-text';label.textContent='Via '+q.delivery_method+(q.sent_date?' · '+q.sent_date:' · date unconfirmed');statusTd.appendChild(label)}tr.appendChild(statusTd);
+  const noteTd=document.createElement("td");const note=document.createElement("textarea");note.rows=2;note.maxLength=500;note.style.cssText="width:160px;max-width:100%;font-size:12px;resize:vertical";note.value=q.quote_data?.qInternalNote||"";note.placeholder="Add note…";note.setAttribute("aria-label","Internal note for "+referenceLabel);const saveNote=document.createElement("button");saveNote.type="button";saveNote.className="btn outline small";saveNote.textContent="Save note";saveNote.onclick=async()=>{saveNote.disabled=true;try{await persistQuoteNote(q.id,note.value);q.quote_data={...q.quote_data,qInternalNote:note.value.trim()};if(activeQuoteId===q.id)$("qInternalNote").value=note.value.trim();saveNote.textContent="Saved"}catch(e){alert("Note not saved: "+e.message)}finally{saveNote.disabled=false}};note.oninput=()=>saveNote.textContent="Save note";noteTd.append(note,saveNote);tr.appendChild(noteTd);
   const actionTd=document.createElement('td');if(q.is_verified===false){const verify=document.createElement('button');verify.type='button';verify.className='btn small quote-verify-button';verify.textContent='VERIFY';verify.onclick=()=>openQuoteVerification(q.id);actionTd.appendChild(verify)}else{const label=document.createElement('span');label.className='quote-verified-label';label.textContent='VERIFIED';actionTd.appendChild(label)}if(q.quote_data?.imported&&!q.original_pdf_path){const pending=document.createElement('span');pending.className='quote-pdf-pending';pending.textContent='PDF PENDING';actionTd.appendChild(pending)}const open=document.createElement('button');
   open.className='btn outline small';open.type='button';open.textContent='Open';
   open.addEventListener('click',()=>openQuote(q.id));actionTd.appendChild(open);
@@ -1666,7 +1667,7 @@ function renderQuoteRows(){
   tr.appendChild(actionTd);tbody.appendChild(tr);
  }
  if(!quoteRecords.length){
-  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;
+  const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=6;
   td.textContent='No quotes saved yet. Create a draft below.';tr.appendChild(td);tbody.appendChild(tr);
  }
  const tests=quoteRecords.filter(x=>x.status==='test').length;const pending=quoteRecords.filter(x=>x.is_verified===false&&x.status!=='test').length;$('quotesStatus').textContent=(quoteRecords.length-tests)+' real quote(s)'+(pending?' · '+pending+' awaiting PDF / VERIFY':'')+(tests?' · '+tests+' TEST at bottom':'')+'.';
@@ -1825,7 +1826,7 @@ function prepareQuotePdfAttachment(q){
  const raw=q.quote_data?.qSelected==='custom'?q.quote_data?.qCustomTotal:'';
  $('qImportAmount').value=raw||'';
  $('qImportStatus').value=q.status==='draft'?'sent':q.status;
- $('qImportPdf').value='';
+ $('qImportPdf').value='';$('qImportNote').value=q.quote_data?.qInternalNote||'';
  $('qImportMessage').textContent='Attach the original PDF to quote '+(q.quote_number||'')+'. This will not change its recorded status, amount, or scope.';
  $('importExistingQuotePanel').scrollIntoView({behavior:'smooth',block:'start'});
 }
@@ -1835,6 +1836,10 @@ async function openOriginalQuotePdf(path){
  if(error||!data?.signedUrl){alert('Could not open original PDF: '+(error?.message||'Unknown error'));return}
  const link=document.createElement('a');link.href=data.signedUrl;link.target='_blank';link.rel='noopener noreferrer';
  document.body.appendChild(link);link.click();link.remove();
+}
+async function persistQuoteNote(id,note){
+ const {data,error}=await sb.from('quotes').select('quote_data').eq('id',id).single();if(error)throw error;
+ const result=await sb.from('quotes').update({quote_data:{...(data.quote_data||{}),qInternalNote:note.trim()}}).eq('id',id).select('id').single();if(result.error)throw result.error;
 }
 async function importExistingQuote(event){
  event.preventDefault();
@@ -1869,6 +1874,7 @@ async function importExistingQuote(event){
    if(uploadError)throw uploadError;
    const {error:attachError}=await sb.rpc('attach_original_quote_pdf',{p_quote_id:id,p_path:path});
    if(attachError)throw attachError;
+   if($('qImportNote').value.trim())await persistQuoteNote(id,$('qImportNote').value);
    $('existingQuoteForm').reset();
    await loadQuotes();
    message.textContent='Quote '+number+' saved with its original PDF. No quote has been emailed.';
