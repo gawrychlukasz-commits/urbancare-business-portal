@@ -836,9 +836,14 @@ function refreshInvoiceRelatedQuotes(){
  select.replaceChildren(new Option('— No related quote —',''));
  for(const q of approved){
   const client=clientRecords.find(c=>c.id===q.client_id);
-  const label='Quote '+q.quote_number+' · '+(client?.business_name||'Client')+
+  const internalNote=String(q.quote_data?.qInternalNote||'').trim().replace(/\\s+/g,' ');
+  const label='Quote '+q.quote_number+
+    (internalNote?' — '+internalNote:'')+
+    ' · '+(client?.business_name||'Client')+
     (q.quote_data?.qTitle?' · '+q.quote_data.qTitle:'');
-  select.add(new Option(label.slice(0,160),q.id));
+  const option=new Option(label.slice(0,240),q.id);
+  option.title=label;
+  select.add(option);
  }
  select.value=approved.some(q=>q.id===prior)?prior:'';
  $('invRelatedQuoteStatus').textContent=approved.length?
