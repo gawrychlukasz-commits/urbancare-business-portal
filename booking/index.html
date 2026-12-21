@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18392b">
+<title>URBANCARE | Book a Service</title>
+<style>
+:root{font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:#183528;background:#f3f6f2}*{box-sizing:border-box}
+body{margin:0}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.55;cursor:wait}
+header{background:#183b2b;color:#fff;padding:22px max(20px,calc((100% - 1140px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px}
+.brand{font-size:25px;font-weight:850;letter-spacing:-.07em}.brand small{display:block;letter-spacing:.12em;font-size:9px;font-weight:600;color:#b8c9bb;margin-top:3px}
+header button{background:transparent;border:1px solid #87a18e;border-radius:8px;color:white;padding:9px 13px}
+main{max-width:1140px;padding:34px 20px 80px;margin:auto}
+h1{font-size:clamp(27px,4vw,39px);margin:6px 0 10px;letter-spacing:-.055em}h2{font-size:20px;letter-spacing:-.025em;margin:0 0 10px}h3{font-size:16px;margin:0 0 10px}
+p{line-height:1.5;color:#536659}small,.muted{color:#627367}.eyebrow{font-size:11px;letter-spacing:.13em;text-transform:uppercase;color:#568268;font-weight:800}
+.card{background:white;border:1px solid #dce5dc;border-radius:16px;padding:24px;margin:18px 0;box-shadow:0 2px 12px #1635230a}
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{background:#f7faf7;border:1px solid #dae5da;border-radius:13px;padding:18px}
+.btn{background:#1e4b34;color:white;border:1px solid #1e4b34;border-radius:9px;padding:11px 16px;font-weight:700}
+.btn:hover{filter:brightness(1.1)}.btn.outline{color:#1e4b34;background:white}.btn.small{font-size:12px;padding:7px 10px}
+label{font-size:12px;font-weight:750;color:#3e5947;display:block;margin-bottom:6px}
+input,select,textarea{background:white;width:100%;border:1px solid #bdcfc0;border-radius:8px;padding:10px 12px;min-height:43px;color:#183528}
+textarea{resize:vertical;min-height:76px}
+.field{margin-bottom:14px}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.space{justify-content:space-between}
+.hidden{display:none!important}.error{color:#a12c2c}.message{padding:12px 14px;border-radius:9px;background:#eaf3eb;color:#244a32;margin:12px 0}
+.service{border:1px solid #dde8df;border-radius:12px;padding:17px;background:#fff}.service p{font-size:13px;margin:5px 0 14px}.price{font-weight:850;font-size:19px;color:#1e5339}
+.service.selected{border:2px solid #2d7752;background:#f1f8f1}
+.chip{padding:7px 11px;border:1px solid #d4e2d4;border-radius:7px;background:white;color:#214b34;font-size:12px}
+.chip.active{background:#244f38;color:white;border-color:#244f38}
+.flow{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}.flow span{font-size:12px;font-weight:700;background:#e6efe7;border-radius:30px;padding:8px 13px}
+.list{display:grid;gap:10px}.list-item{border:1px solid #e1e7e0;padding:13px;border-radius:9px;background:#fbfcfb}
+.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;border-bottom:1px solid #e3eae2;padding:11px 9px}th{color:#617367;font-size:11px;text-transform:uppercase}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0} .admin-tabs button{background:white;border:1px solid #cdddcf;padding:10px 13px;border-radius:8px;font-weight:750;color:#244d35}.admin-tabs button.active{background:#244d35;color:white}
+footer{text-align:center;color:#7b8980;font-size:12px;padding:24px}
+@media(max-width:750px){.grid,.grid.two{grid-template-columns:1fr}header{padding:18px 20px}.card{padding:18px}main{padding:20px 15px 55px}}
+</style>
+</head>
+<body>
+<header><div class="brand">URBANCARE<small>EXTERIOR PROPERTY CARE · BOOKINGS</small></div><div class="row"><span id="sessionLabel" style="font-size:12px;opacity:.85"></span><button id="signout" class="hidden">Sign out</button></div></header>
+<main>
+<section id="loginScreen">
+<div class="eyebrow">PRIVATE CLIENT BOOKING PORTAL</div><h1>Your venue. Your services.<br>One simple booking.</h1>
+<p>Your URBANCARE services, agreed pricing and maintenance visits in one secure place. Access with the email address linked to your venue.</p>
+<div class="card" style="max-width:510px"><h2>Sign in with email</h2>
+<p>We'll send you a secure sign-in link. No password needed.</p>
+<form id="loginForm"><div class="field"><label for="email">Your email address</label><input id="email" type="email" required autocomplete="email" placeholder="you@yourvenue.com.au"></div>
+<button class="btn" type="submit" id="loginButton">Send sign-in link</button></form><p class="muted" style="font-size:12px">Only invited or assigned clients can view services and request appointments.</p><div id="loginStatus" role="status"></div></div>
+</section>
+<section id="clientScreen" class="hidden">
+<div class="eyebrow">MY URBANCARE</div><h1>Book your next service</h1><p id="clientIntro">Choose one of your approved services and request a convenient time.</p>
+<div class="flow"><span>1 · Choose service</span><span>2 · Choose available time</span><span>3 · Review request</span></div>
+<div class="card"><h2>Your venue</h2><div class="field"><select id="clientAccount" aria-label="Your venue"></select></div><p id="venueAddress" class="muted"></p></div>
+<div class="card"><h2>1. Your available services</h2><div id="clientServices" class="grid"></div></div>
+<div class="card"><h2>2. Select an available appointment</h2><p>Available time slots are published by URBANCARE. Your request will be confirmed by the team.</p><div id="clientSlots" class="grid"></div></div>
+<div class="card"><h2>3. Review and request booking</h2><p id="selectionSummary">Select a service and time above.</p>
+<div class="field"><label for="clientBookingNote">Site or access notes (optional)</label><textarea id="clientBookingNote" maxlength="1000" placeholder="Access instructions or things we should know"></textarea></div>
+<button class="btn" id="requestBooking" disabled>Request booking</button><p id="bookingStatus" role="status"></p></div>
+<div class="card"><h2>Your bookings</h2><div id="clientBookings" class="list"></div></div>
+</section>
+<section id="adminScreen" class="hidden">
+<div class="eyebrow">URBANCARE OPERATIONS</div><h1>Booking management</h1><p>Create client access, assign services and prices, publish available appointments and approve booking requests.</p>
+<div class="admin-tabs"><button data-panel="accounts" class="active">Clients</button><button data-panel="services">Assigned services</button><button data-panel="slots">Availability</button><button data-panel="requests">Booking requests</button></div>
+<div id="admin-accounts" class="card"><h2>Client & venue accounts</h2><div class="grid two">
+<div><h3>Create client venue</h3><form id="accountForm">
+<div class="field"><label>Business / client name</label><input name="name" required maxlength="160" placeholder="Client business"></div>
+<div class="field"><label>Venue name</label><input name="venue" required maxlength="180" placeholder="Venue"></div>
+<div class="field"><label>Venue address</label><input name="address" maxlength="300" placeholder="Sydney NSW"></div><button class="btn" type="submit">Add venue</button></form></div>
+<div><h3>Give a client email access</h3><p class="muted" style="font-size:13px">An invited customer signs in using this email. You can add more than one email to a venue.</p>
+<form id="memberForm"><div class="field"><label>Venue account</label><select name="account_id" data-account-select required></select></div><div class="field"><label>Client email</label><input name="email" type="email" required placeholder="manager@venue.com.au"></div><button class="btn" type="submit">Give access</button></form></div>
+</div><div id="accountList" class="list" style="margin-top:20px"></div></div>
+<div id="admin-services" class="card hidden"><h2>Services & agreed prices</h2><p>Every service is assigned to one client venue; other clients cannot view it. Leave price blank for a price-on-request service.</p>
+<form id="serviceForm"><div class="grid two"><div class="field"><label>Client venue</label><select name="account_id" data-account-select required></select></div>
+<div class="field"><label>Service name</label><input name="title" required maxlength="150" placeholder="Weekly padel glass maintenance"></div>
+<div class="field"><label>Agreed price AUD (optional)</label><input name="price_aud" type="number" min="0" step=".01" placeholder="Price on request"></div>
+<div class="field"><label>Estimated duration (minutes)</label><input name="duration_minutes" type="number" min="30" max="1440" step="30" value="120" required></div></div>
+<div class="field"><label>Description / inclusions</label><textarea name="description" placeholder="Describe this client's exact service"></textarea></div>
+<button class="btn" type="submit">Add service for this client</button></form><div id="serviceList" class="list" style="margin-top:22px"></div></div>
+<div id="admin-slots" class="card hidden"><h2>Publish available appointments</h2><p>Publish times you're actually available. Times are shown in Sydney local time. A slot is reserved as soon as a client makes a pending request.</p>
+<form id="slotForm"><div class="grid two"><div class="field"><label>Start (Sydney time)</label><input name="start" type="datetime-local" required></div><div class="field"><label>End (Sydney time)</label><input name="end" type="datetime-local" required></div></div><button class="btn" type="submit">Publish time slot</button></form><div id="slotList" class="list" style="margin-top:22px"></div></div>
+<div id="admin-requests" class="card hidden"><h2>Client booking requests</h2><div id="requestList" class="list"></div></div>
+<p id="adminStatus" role="status"></p>
+</section>
+</main><footer>URBANCARE Exterior Property Care · Sydney NSW · Secure bookings · Appointments are confirmed by URBANCARE</footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script>
+const sb=window.supabase.createClient('https://ysztlxvekbnqoikkvuii.supabase.co','sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji',{auth:{autoRefreshToken:true,persistSession:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+let user=null,isAdmin=false,accounts=[],members=[],services=[],slots=[],requests=[],chosenService=null,chosenSlot=null;
+const money=n=>n===null||n===undefined?'Price on request':new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(Number(n));
+const dateTime=s=>new Intl.DateTimeFormat('en-AU',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit',timeZone:'Australia/Sydney'}).format(new Date(s));
+const escapeHTML=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function show(id){for(const k of ['loginScreen','clientScreen','adminScreen'])$(k).classList.toggle('hidden',k!==id)}
+function notify(id,text,failed=false){$(id).textContent=text;$(id).classList.toggle('error',failed)}
+async function load(){
+ const {data}=await sb.auth.getUser();user=data?.user||null;
+ $('signout').classList.toggle('hidden',!user);$('sessionLabel').textContent=user?.email||'';
+ if(!user){show('loginScreen');return}
+ const {data:admin,error}=await sb.from('booking_admins').select('user_id').eq('user_id',user.id).maybeSingle();
+ if(error){notify('loginStatus','Cannot verify access: '+error.message,true);show('loginScreen');return}
+ isAdmin=!!admin;
+ if(isAdmin){show('adminScreen');await loadAdmin()}
+ else{show('clientScreen');await loadClient()}
+}
+$('loginForm').addEventListener('submit',async event=>{
+ event.preventDefault();const button=$('loginButton');button.disabled=true;notify('loginStatus','Sending a secure sign-in link…');
+ const email=$('email').value.trim().toLowerCase();
+ const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:location.origin+location.pathname,shouldCreateUser:true}});
+ notify('loginStatus',error?'Could not send link: '+error.message:'Check your email for the secure sign-in link.',!!error);button.disabled=false;
+});
+$('signout').onclick=async()=>{await sb.auth.signOut();await load()};
+sb.auth.onAuthStateChange(()=>setTimeout(load,0));
+async function loadClient(){
+ const {data:myMemberships,error}=await sb.from('booking_members').select('account_id').eq('email',user.email.toLowerCase());
+ if(error){notify('bookingStatus',error.message,true);return}
+ const ids=[...new Set((myMemberships||[]).map(m=>m.account_id))];
+ if(!ids.length){$('clientIntro').textContent='Your email is signed in, but no URBANCARE venue or service has been assigned yet. Please contact URBANCARE.';$('clientServices').textContent='No services assigned.';return}
+ const [a,s,t,r]=await Promise.all([
+  sb.from('booking_accounts').select('id,name,venue,address').in('id',ids),
+  sb.from('booking_services').select('id,account_id,title,description,price_aud,duration_minutes,active').in('account_id',ids).eq('active',true),
+  sb.from('booking_slots').select('id,start_at,end_at').eq('active',true).gt('start_at',new Date().toISOString()).order('start_at').limit(100),
+  sb.from('booking_requests').select('id,account_id,service_id,slot_id,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50)
+ ]);
+ for(const x of [a,s,t,r])if(x.error){notify('bookingStatus',x.error.message,true);return}
+ accounts=a.data||[];services=s.data||[];slots=t.data||[];requests=r.data||[];
+ const chooser=$('clientAccount'),prior=chooser.value;
+ chooser.replaceChildren(...accounts.map(a=>new Option(a.venue+' · '+a.name,a.id)));
+ if(accounts.some(a=>a.id===prior))chooser.value=prior;
+ chooser.onchange=()=>{chosenService=null;chosenSlot=null;renderClient()};
+ renderClient();
+}
+function renderClient(){
+ const id=$('clientAccount').value,account=accounts.find(a=>a.id===id);
+ $('venueAddress').textContent=account?.address||'';
+ const box=$('clientServices');box.replaceChildren();
+ const list=services.filter(s=>s.account_id===id);
+ if(!list.length)box.textContent='No services have been assigned to this venue yet.';
+ for(const service of list){
+  const div=document.createElement('div');div.className='service'+(chosenService===service.id?' selected':'');
+  div.innerHTML='<h3>'+escapeHTML(service.title)+'</h3><p>'+escapeHTML(service.description||'Configured for your venue')+'</p><div class="row space"><span class="price">'+escapeHTML(money(service.price_aud))+'</span><button class="btn small">Select</button></div>';
+  div.querySelector('button').onclick=()=>{chosenService=service.id;chosenSlot=null;renderClient()};
+  box.append(div);
+ }
+ const used=new Set(requests.filter(r=>['pending','confirmed'].includes(r.status)).map(r=>r.slot_id));
+ const times=$('clientSlots');times.replaceChildren();
+ const available=slots.filter(x=>!used.has(x.id) && !globalBlockedSlots.has(x.id) && new Date(x.start_at)>new Date());
+ if(!available.length)times.textContent='No appointment times published at the moment. Please contact URBANCARE to arrange a date.';
+ for(const slot of available){
+  const div=document.createElement('div');div.className='service'+(chosenSlot===slot.id?' selected':'');
+  div.innerHTML='<h3>'+escapeHTML(dateTime(slot.start_at))+'</h3><p>Until '+escapeHTML(dateTime(slot.end_at))+'</p><button class="btn outline small">Select time</button>';
+  div.querySelector('button').onclick=()=>{chosenSlot=slot.id;renderClient()};
+  times.append(div);
+ }
+ const service=services.find(s=>s.id===chosenService),slot=slots.find(s=>s.id===chosenSlot);
+ $('selectionSummary').textContent=service&&slot?service.title+' · '+dateTime(slot.start_at)+' · '+money(service.price_aud):'Select a service and time above.';
+ $('requestBooking').disabled=!service||!slot;
+ const history=$('clientBookings');history.replaceChildren();
+ for(const r of requests.filter(x=>x.account_id===id)){
+  const service=services.find(s=>s.id===r.service_id),slot=slots.find(s=>s.id===r.slot_id);
+  const div=document.createElement('div');div.className='list-item';
+  div.textContent=(service?.title||'Service')+' · '+(slot?dateTime(slot.start_at):'Appointment')+' · '+r.status.toUpperCase();
+  history.append(div);
+ }
+ if(!history.children.length)history.textContent='No bookings yet.';
+}
+const globalBlockedSlots=new Set();
+async function loadBlockedSlots(){
+ // Clients can only see their own bookings; an RPC will replace this provisional local availability list in production.
+ // Database unique index enforces no double reservation even if this list is stale.
+}
+$('requestBooking').onclick=async()=>{
+ const accountId=$('clientAccount').value;
+ const service=services.find(s=>s.id===chosenService&&s.account_id===accountId);
+ const slot=slots.find(s=>s.id===chosenSlot);
+ if(!service||!slot)return;
+ if(new Date(slot.end_at).getTime()-new Date(slot.start_at).getTime()<service.duration_minutes*60000)return notify('bookingStatus','The chosen slot is too short for this service. Please pick a longer slot.',true);
+ if(!confirm('Send your booking request for '+service.title+' on '+dateTime(slot.start_at)+'? URBANCARE will confirm the appointment.'))return;
+ const button=$('requestBooking');button.disabled=true;
+ const payload={account_id:accountId,service_id:service.id,slot_id:slot.id,user_id:user.id,email:user.email.toLowerCase(),notes:$('clientBookingNote').value.trim()};
+ const {error}=await sb.from('booking_requests').insert(payload);
+ notify('bookingStatus',error?'Could not request booking: '+(error.code==='23505'?'That time was just booked. Choose another slot.':error.message):'Booking request received. URBANCARE will confirm it.',!!error);
+ if(!error){chosenService=null;chosenSlot=null;$('clientBookingNote').value='';await loadClient()}
+ else button.disabled=false;
+};
+document.querySelectorAll('.admin-tabs button').forEach(button=>button.onclick=()=>{
+ document.querySelectorAll('.admin-tabs button').forEach(b=>b.classList.toggle('active',b===button));
+ for(const name of ['accounts','services','slots','requests'])$('admin-'+name).classList.toggle('hidden',button.dataset.panel!==name);
+});
+async function loadAdmin(){
+ const [a,m,s,t,r]=await Promise.all([
+ sb.from('booking_accounts').select('*').order('created_at',{ascending:false}),
+ sb.from('booking_members').select('*'),
+ sb.from('booking_services').select('*').order('created_at',{ascending:false}),
+ sb.from('booking_slots').select('*').order('start_at',{ascending:true}).limit(300),
+ sb.from('booking_requests').select('*').order('created_at',{ascending:false}).limit(300)
+ ]);
+ for(const x of [a,m,s,t,r])if(x.error){notify('adminStatus','Load failed: '+x.error.message,true);return}
+ accounts=a.data||[];members=m.data||[];services=s.data||[];slots=t.data||[];requests=r.data||[];
+ for(const select of document.querySelectorAll('[data-account-select]')){
+  const prior=select.value;select.replaceChildren(new Option('— Choose venue —',''),...accounts.map(a=>new Option(a.venue+' · '+a.name,a.id)));
+  if(accounts.some(a=>a.id===prior))select.value=prior;
+ }
+ renderAdmin();
+}
+function renderAdmin(){
+ const box=$('accountList');box.replaceChildren();
+ for(const a of accounts){
+  const item=document.createElement('div');item.className='list-item';
+  const permitted=members.filter(m=>m.account_id===a.id);
+  item.innerHTML='<strong>'+escapeHTML(a.venue)+'</strong> · '+escapeHTML(a.name)+'<p>'+escapeHTML(a.address||'')+'</p><small>Client login: '+escapeHTML(permitted.map(m=>m.email).join(', ')||'No emails assigned')+'</small>';
+  box.append(item);
+ }
+ const svc=$('serviceList');svc.replaceChildren();
+ for(const s of services){
+  const a=accounts.find(x=>x.id===s.account_id);
+  const item=document.createElement('div');item.className='list-item';
+  item.innerHTML='<div class="row space"><div><strong>'+escapeHTML(s.title)+'</strong><p>'+escapeHTML(a?.venue||'Venue')+' · '+escapeHTML(money(s.price_aud))+' · '+s.duration_minutes+' min</p></div><button class="btn outline small">'+(s.active?'Deactivate':'Activate')+'</button></div>';
+  item.querySelector('button').onclick=()=>updateAdmin('booking_services',s.id,{active:!s.active});
+  svc.append(item);
+ }
+ const time=$('slotList');time.replaceChildren();
+ for(const t of slots.filter(t=>new Date(t.start_at)>new Date()).slice(0,100)){
+  const item=document.createElement('div');item.className='list-item';
+  item.innerHTML='<div class="row space"><span>'+escapeHTML(dateTime(t.start_at))+' – '+escapeHTML(dateTime(t.end_at))+'</span><button class="btn outline small">'+(t.active?'Close slot':'Reopen slot')+'</button></div>';
+  item.querySelector('button').onclick=()=>updateAdmin('booking_slots',t.id,{active:!t.active});
+  time.append(item);
+ }
+ const req=$('requestList');req.replaceChildren();
+ if(!requests.length)req.textContent='No booking requests yet.';
+ for(const r of requests){
+  const a=accounts.find(x=>x.id===r.account_id),service=services.find(x=>x.id===r.service_id),slot=slots.find(x=>x.id===r.slot_id);
+  const item=document.createElement('div');item.className='list-item';
+  item.innerHTML='<strong>'+escapeHTML(service?.title||'Service')+'</strong><p>'+escapeHTML(a?.venue||'Venue')+' · '+escapeHTML(r.email)+' · '+escapeHTML(slot?dateTime(slot.start_at):'Time')+'</p><p>'+escapeHTML(r.notes||'No notes')+'</p><div class="row"><span class="chip">'+escapeHTML(r.status)+'</span></div>';
+  const row=item.querySelector('.row');
+  for(const status of ['confirmed','completed','declined','cancelled']){
+   if(r.status===status)continue;
+   const btn=document.createElement('button');btn.className='btn outline small';btn.textContent=status[0].toUpperCase()+status.slice(1);
+   btn.onclick=()=>updateAdmin('booking_requests',r.id,{status});
+   row.append(btn);
+  }
+  req.append(item);
+ }
+}
+async function updateAdmin(table,id,changes){
+ const {error}=await sb.from(table).update(changes).eq('id',id);
+ notify('adminStatus',error?'Could not update: '+error.message:'Updated successfully.',!!error);
+ if(!error)await loadAdmin();
+}
+async function submitAdmin(event,table,map){
+ event.preventDefault();const form=event.target,button=form.querySelector('button[type=submit]');button.disabled=true;
+ const obj=Object.fromEntries(new FormData(form));
+ for(const [key,fn] of Object.entries(map||{}))obj[key]=fn(obj[key]);
+ const {error}=await sb.from(table).insert(obj);
+ notify('adminStatus',error?'Could not save: '+error.message:'Saved successfully.',!!error);
+ if(!error){form.reset();await loadAdmin()}
+ button.disabled=false;
+}
+$('accountForm').onsubmit=e=>submitAdmin(e,'booking_accounts');
+$('memberForm').onsubmit=e=>submitAdmin(e,'booking_members',{email:s=>s.trim().toLowerCase()});
+$('serviceForm').onsubmit=e=>submitAdmin(e,'booking_services',{price_aud:s=>s===''?null:Number(s),duration_minutes:s=>Number(s),active:()=>true});
+$('slotForm').onsubmit=e=>{
+ const form=e.target;
+ const start=new Date(form.elements.start.value),end=new Date(form.elements.end.value);
+ if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){e.preventDefault();return notify('adminStatus','Choose a valid start and end.',true)}
+ // datetime-local uses the admin device time zone. Show a reminder if device isn't in Sydney.
+ return submitAdmin(e,'booking_slots',{start:()=>start.toISOString(),end:()=>end.toISOString(),active:()=>true});
+};
+load();
+</script>
+</body></html>
