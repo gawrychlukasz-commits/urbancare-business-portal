@@ -116,7 +116,7 @@ async function loadClient(){
  const [a,s,t,r]=await Promise.all([
   sb.from('booking_accounts').select('id,name,venue,address').in('id',ids),
   sb.from('booking_services').select('id,account_id,title,description,price_aud,duration_minutes,active').in('account_id',ids).eq('active',true),
-  sb.from('booking_slots').select('id,start_at,end_at').eq('active',true).gt('start_at',new Date().toISOString()).order('start_at').limit(100),
+  sb.rpc('booking_available_slots'),
   sb.from('booking_requests').select('id,account_id,service_id,slot_id,status,created_at').eq('user_id',user.id).order('created_at',{ascending:false}).limit(50)
  ]);
  for(const x of [a,s,t,r])if(x.error){notify('bookingStatus',x.error.message,true);return}
@@ -141,7 +141,7 @@ function renderClient(){
  }
  const used=new Set(requests.filter(r=>['pending','confirmed'].includes(r.status)).map(r=>r.slot_id));
  const times=$('clientSlots');times.replaceChildren();
- const available=slots.filter(x=>!used.has(x.id) && !globalBlockedSlots.has(x.id) && new Date(x.start_at)>new Date());
+ const available=slots.filter(x=>!used.has(x.id) && new Date(x.start_at)>new Date());
  if(!available.length)times.textContent='No appointment times published at the moment. Please contact URBANCARE to arrange a date.';
  for(const slot of available){
   const div=document.createElement('div');div.className='service'+(chosenSlot===slot.id?' selected':'');
@@ -160,11 +160,6 @@ function renderClient(){
   history.append(div);
  }
  if(!history.children.length)history.textContent='No bookings yet.';
-}
-const globalBlockedSlots=new Set();
-async function loadBlockedSlots(){
- // Clients can only see their own bookings; an RPC will replace this provisional local availability list in production.
- // Database unique index enforces no double reservation even if this list is stale.
 }
 $('requestBooking').onclick=async()=>{
  const accountId=$('clientAccount').value;
