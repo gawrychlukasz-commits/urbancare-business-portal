@@ -247,7 +247,7 @@ async function updateAdmin(table,id,changes){
 async function submitAdmin(event,table,map){
  event.preventDefault();const form=event.target,button=form.querySelector('button[type=submit]');button.disabled=true;
  const obj=Object.fromEntries(new FormData(form));
- for(const [key,fn] of Object.entries(map||{}))obj[key]=fn(obj[key]);
+ for(const [key,fn] of Object.entries(map||{})){const value=fn(obj[key]);if(value===undefined)delete obj[key];else obj[key]=value;}
  const {error}=await sb.from(table).insert(obj);
  notify('adminStatus',error?'Could not save: '+error.message:'Saved successfully.',!!error);
  if(!error){form.reset();await loadAdmin()}
@@ -261,7 +261,7 @@ $('slotForm').onsubmit=e=>{
  const start=new Date(form.elements.start.value),end=new Date(form.elements.end.value);
  if(!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start){e.preventDefault();return notify('adminStatus','Choose a valid start and end.',true)}
  // datetime-local uses the admin device time zone. Show a reminder if device isn't in Sydney.
- return submitAdmin(e,'booking_slots',{start:()=>start.toISOString(),end:()=>end.toISOString(),active:()=>true});
+ return submitAdmin(e,'booking_slots',{start_at:()=>start.toISOString(),end_at:()=>end.toISOString(),start:()=>undefined,end:()=>undefined,active:()=>true});
 };
 load();
 </script>
