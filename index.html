@@ -311,6 +311,52 @@ body{
 @media(max-width:650px){.expense-tax-stats{grid-template-columns:1fr 1fr!important}.expense-tax-stats .stat:nth-child(3){grid-column:1/-1}.expense-tax-controls{grid-template-columns:1fr}.expense-tax-controls .field:nth-child(2){grid-column:auto;grid-row:auto}}
 .quote-register-note{width:150px;max-width:100%;font-size:12px;padding:6px 7px;border:1px solid #bdcdbf;border-radius:6px}
 .quote-register-note:focus{border-color:#bdcdbf;outline:1px solid #a1bba7;outline-offset:0}
+
+/* URBANCARE BOOKING-MATCHED APP THEME: presentation only; keep document templates and print rules. */
+:root{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;color:#111;background:#fff;--uc-lime:#d8ff00}
+body{background:#fff;color:#111}
+.sidebar{background:#111;color:#fff;border-right:1px solid #303030}
+.sidebar .logo{background:#fff;padding:8px 10px;border-radius:3px}
+.sidebar .sub{color:#bdbdbd;letter-spacing:.12em}
+.nav button{color:#e5e5e5;border:1px solid transparent;border-radius:12px;font-weight:500}
+.nav button.active,.nav button:hover{background:#d8ff00;color:#111;border-color:#d8ff00}
+.side-bottom{color:#bdbdbd}
+.main{background:#fff}
+.topline{border-bottom:1px solid #d4d4d4;padding-bottom:18px;margin-bottom:24px}
+.eyebrow{color:#555;letter-spacing:.12em;font-weight:500}
+h1{color:#111;font-size:clamp(29px,3.5vw,46px);font-weight:400;letter-spacing:-.06em}
+h2,h3{color:#111;font-weight:450;letter-spacing:-.035em}
+.muted,.smallnote{color:#666}
+.panel,.stat{background:#fff;border:1px solid #282828;box-shadow:none;border-radius:19px}
+.panel h2{font-size:clamp(18px,2vw,26px);font-weight:450}
+.stat strong{color:#111;font-weight:500;letter-spacing:-.05em}
+.stat span{color:#555}
+.btn{background:#111;color:#fff;border:1px solid #111;border-radius:24px;font-weight:550}
+.btn.outline{background:white;color:#111;border-color:#333}
+.btn:hover:not(:disabled),.btn.outline:hover:not(:disabled){background:#d8ff00;color:#111;border-color:#111}
+.btn:focus-visible,.nav button:focus-visible{outline:3px solid #b6d900;outline-offset:2px}
+input,select,textarea{border-color:#b8b8b8;color:#111;background:white}
+input:focus,select:focus,textarea:focus{outline-color:#111}
+.table th{color:#3a3a3a;border-color:#c9c9c9}
+.table td{border-color:#e0e0e0}
+.notice{border-color:#222;background:#f6f6f2;color:#333}
+.auth-card{border:1px solid #111!important;border-radius:22px!important;background:#fff!important;box-shadow:none!important}
+#authGate{background:#fff!important}
+#authGate .sub{color:#555!important}
+#authGate .btn{background:#111;color:#fff}
+#authGate .btn:hover{background:#d8ff00;color:#111}
+#quotesRows select.quote-status-approved{background:#d8ff00;color:#111;border:1px solid #111}
+#quotesRows select.quote-status-test{border-color:#888}
+.invoice-download-controls .btn{background:#111;color:#fff;border-color:#111}
+.invoice-download-controls .btn:hover{background:#d8ff00;color:#111}
+.expense-action-icon{color:#111;border-color:#999;border-radius:10px}
+.expense-action-icon:hover{background:#d8ff00;border-color:#111}
+.expense-action-delete{color:#a42727}
+.expense-action-delete:hover{background:#ffe9e9;border-color:#a42727}
+.quote-register-note{border-color:#aaa;border-radius:8px}
+@media(max-width:720px){.panel,.stat{border-radius:15px}.topline{padding-bottom:14px}.sidebar{border-color:#111}}
+@media print{.sidebar,.topline{display:none!important}#invoicePreview{background:#fff!important}}
+
 </style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>.client-detail-trigger{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;text-align:left}#clientDetailCloud{position:fixed;z-index:9999;width:min(440px,calc(100vw - 16px));max-height:80vh;overflow:auto;background:#fff;color:#202820;border:1px solid #c8d3c8;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0003;font-size:13px;box-sizing:border-box}#clientDetailCloud[hidden]{display:none}#clientDetailCloud dl{display:grid;grid-template-columns:105px 1fr;gap:7px 12px;margin:14px 0 0}#clientDetailCloud dt{color:#586458;font-weight:600}#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.client-detail-close{float:right;border:0;background:none;font-size:22px;cursor:pointer}</style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
