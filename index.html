@@ -1995,7 +1995,22 @@ function renderQuoteRows(){
  $('quoteApprovalRate').textContent=issued.length?(100*approved/issued.length).toFixed(1).replace(/\.0$/,'')+'%':'—';
 
  const tbody=$('quotesRows');tbody.replaceChildren();
- const ordered=[...quoteRecords].sort((a,b)=>Number(a.status==='test')-Number(b.status==='test')||Number(a.is_verified===false)-Number(b.is_verified===false)||Date.parse(b.updated_at||0)-Date.parse(a.updated_at||0));
+ // Sort by the real quote number, descending; variations follow their parent.
+ // Keep unnumbered drafts beneath numbered quotes and TEST rows at the very bottom.
+ const quoteSortParts=q=>{
+  const raw=String(q.quote_number||'').trim();
+  const match=raw.match(/^(.*?)-V([0-9]+)$/i);
+  return {base:match?match[1]:raw,variation:match?Number(match[2]):0,numbered:!!raw};
+ };
+ const ordered=[...quoteRecords].sort((a,b)=>{
+  if((a.status==='test')!==(b.status==='test'))return Number(a.status==='test')-Number(b.status==='test');
+  const aa=quoteSortParts(a),bb=quoteSortParts(b);
+  if(aa.numbered!==bb.numbered)return aa.numbered?-1:1;
+  const byBase=bb.base.localeCompare(aa.base,'en-AU',{numeric:true,sensitivity:'base'});
+  if(byBase)return byBase;
+  if(aa.variation!==bb.variation)return bb.variation-aa.variation;
+  return Date.parse(b.updated_at||0)-Date.parse(a.updated_at||0);
+ });
  for(const q of ordered){
   const c=clientRecords.find(x=>x.id===q.client_id),tr=document.createElement('tr');
   if(q.status==='test')tr.classList.add('quote-test-row');else if(q.is_verified===false)tr.classList.add('quote-unverified-row');
