@@ -149,6 +149,12 @@
 #qpImagePlaceholder{border:1px dashed #cbd6cb;border-radius:6px;padding:30px 14px;display:grid;place-items:center;min-height:220px;text-align:center;color:#728171;font-size:11px}
 .quote-foot{display:grid;grid-template-columns:1fr 1fr;gap:35px;margin-top:auto;padding-top:18px;font-size:11px}
 .quote-foot p{font-size:11px;line-height:1.5;margin:5px 0}
+.quote-signoff{display:flex;align-items:center;gap:15px;min-width:0}
+.quote-signoff .quote-owner-photo{display:block;width:76px;height:76px;border-radius:50%;object-fit:cover;object-position:center center;flex:0 0 76px}
+.quote-signoff p{margin:6px 0 0}
+.quote-signoff p b{font-weight:700}
+@media print{body.print-quote .quote-signoff .quote-owner-photo{width:20mm!important;height:20mm!important;object-fit:cover!important;border-radius:50%!important;print-color-adjust:exact}}
+
 .quote-draft{border-top:1px solid #e0e5e0;margin-top:16px;padding-top:8px;font-size:9px;color:#7b837b}
 @media(max-width:560px){.quote-sheet{padding:18px;min-height:0}.quote-content{grid-template-columns:1fr}.quote-top{align-items:start}.quote-logo{width:165px}}
 @media print{
@@ -491,8 +497,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <h3>Cancellation and variations</h3><p id="qpVariationCancellation"></p>
 </div>
 <div class="quote-picture"><img id="qpImage" alt="Site scope reference" class="hide"><p id="qpImagePlaceholder">Site photo / marked scope image can be added to this quotation.</p><small id="qpImageCaption">Site image for reference only; confirm scope before acceptance.</small></div></div>
-<div class="quote-foot"><div><strong>Thank you,</strong><p>Lukasz Gawrych<br>Owner &amp; Operator</p></div><div><strong id="qpAcceptanceTitle">Accept the quote</strong><p id="qpAcceptanceText">Reply in writing with the quote number, agreed scope and selected price. Service dates arranged after acceptance.</p></div></div>
-<div class="quote-draft">PREPARED FOR REVIEW — QUOTATION NOT YET ISSUED</div>
+<div class="quote-foot"><div class="quote-signoff"><img src="https://reports.urbancare.au/lukasz-portrait.png" alt="Lukasz Gawrych — URBANCARE owner and operator" class="quote-owner-photo"><div><strong>Thank you,</strong><p><b>Lukasz Gawrych</b><br>Owner &amp; Operator</p></div></div><div><strong id="qpAcceptanceTitle">Accept the quote</strong><p id="qpAcceptanceText">Reply in writing with the quote number, agreed scope and selected price. Service dates arranged after acceptance.</p></div></div>
 </div></section>
 <section class="section hide" id="reports"><div class="panel"><h2>Existing reports stay intact</h2><p>Continue using the live reporting tool while we develop secure online records and a reliable migration method.</p><a class="btn" style="display:inline-block;text-decoration:none" href="https://reports.urbancare.au/">Open existing reporting tool</a><p class="smallnote">On your GitHub Pages deployment this opens your existing report creator. It currently stores reports on each device.</p></div><div class="panel"><h2>Next integration</h2><p class="muted">Use the existing export-backup function to prepare for migration, then link saved reports to shared client IDs and job IDs in the future database. Do not overwrite browser data.</p></div></section>
 <section class="section hide" id="invoices">
@@ -1982,10 +1987,7 @@ function refreshQuotePreview(){
  $('qRevisionLabel').textContent=source?(activeQuoteKind==='variation'?'Variation of quote ':'Revision of quote ')+(source.quote_number||'(unnumbered)')+'. This is a separate draft requiring client acceptance; the original remains unchanged.':'';
  $('qSave').disabled=!!q&&q.status!=='draft';
  $('qSave').textContent=q?.status==='draft'?'Save quote draft online':'Save quote draft online';
- $('quotePreview').querySelector('.quote-draft').textContent=
-   q?.status&&q.status!=='draft'?(variation?'VARIATION':'QUOTE')+' STATUS: '+q.status.toUpperCase()+' — Retain the original record.':
-   variation?'URBANCARE | VARIATION '+(d.qNumber||'—')+' | DRAFT — NOT FOR ACCEPTANCE':
-   'PREPARED FOR REVIEW — QUOTATION NOT YET ISSUED';
+
 }
 function renderQuoteRows(){
  const issued=quoteRecords.filter(q=>!['draft','test'].includes(q.status)&&(['sent','approved','declined'].includes(q.status)||q.sent_date));
