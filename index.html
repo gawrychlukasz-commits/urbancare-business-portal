@@ -363,6 +363,8 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 @media(max-width:720px){.panel,.stat{border-radius:15px}.topline{padding-bottom:14px}.sidebar{border-color:#111}}
 @media print{.sidebar,.topline{display:none!important}#invoicePreview{background:#fff!important}}
 
+.quote-delete-action{margin-left:6px!important;color:#a52424!important;border-color:#c98585!important;background:#fff!important}
+.quote-delete-action:hover:not(:disabled){background:#fff0ef!important;border-color:#a52424!important;color:#891c1c!important}
 </style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>.client-detail-trigger{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;text-align:left}#clientDetailCloud{position:fixed;z-index:9999;width:min(440px,calc(100vw - 16px));max-height:80vh;overflow:auto;background:#fff;color:#202820;border:1px solid #c8d3c8;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0003;font-size:13px;box-sizing:border-box}#clientDetailCloud[hidden]{display:none}#clientDetailCloud dl{display:grid;grid-template-columns:105px 1fr;gap:7px 12px;margin:14px 0 0}#clientDetailCloud dt{color:#586458;font-weight:600}#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.client-detail-close{float:right;border:0;background:none;font-size:22px;cursor:pointer}</style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
@@ -2110,6 +2112,12 @@ function renderQuoteRows(){
   if(q.original_pdf_path){pdf.textContent='Open PDF';pdf.addEventListener('click',()=>openOriginalQuotePdf(q.original_pdf_path))}
   else{pdf.textContent='Attach PDF';pdf.addEventListener('click',()=>prepareQuotePdfAttachment(q))}
   actionTd.appendChild(pdf);
+  const remove=document.createElement('button');
+  remove.type='button';remove.className='btn outline small quote-delete-action';
+  remove.textContent='Delete';remove.title='Permanently delete this quote from the Quote Register';
+  remove.setAttribute('aria-label','Delete quote '+referenceLabel);
+  remove.addEventListener('click',()=>deleteRegisteredQuote(q.id,remove));
+  actionTd.appendChild(remove);
   tr.appendChild(actionTd);tbody.appendChild(tr);
  }
  if(!quoteRecords.length){
@@ -2117,6 +2125,43 @@ function renderQuoteRows(){
   td.textContent='No quotes saved yet. Create a draft below.';tr.appendChild(td);tbody.appendChild(tr);
  }
  const tests=quoteRecords.filter(x=>x.status==='test').length;const pending=quoteRecords.filter(x=>x.is_verified===false&&x.status!=='test').length;$('quotesStatus').textContent=(quoteRecords.length-tests)+' real quote(s)'+(pending?' · '+pending+' awaiting PDF / VERIFY':'')+(tests?' · '+tests+' TEST at bottom':'')+'.';
+}
+async function deleteRegisteredQuote(id,button){
+ if(!sb||!authUser)return alert('Sign in before deleting quotes.');
+ const q=quoteRecords.find(item=>item.id===id);
+ if(!q)return alert('This quote is no longer in the register. Refresh the page.');
+ const reference=q.quote_number||'(unnumbered draft)';
+ const linked=quoteRecords.filter(item=>item.source_quote_id===id);
+ if(linked.length){
+  alert('Quote '+reference+' has '+linked.length+' linked variation(s) or revision(s). Delete those first, or retain the original quote.');
+  return;
+ }
+ const client=clientRecords.find(c=>c.id===q.client_id);
+ const isIssued=!['draft','test'].includes(q.status);
+ const message='Permanently DELETE quote '+reference+' for '+(client?.business_name||'this client')+
+  ' (status: '+q.status.toUpperCase()+')?\\n\\nThis removes its Quote Register record and internal notes. It cannot be undone.'+
+  (isIssued?'\\n\\nThis quote may already have been sent to the client. Consider retaining it as an archived record instead.':'');
+ if(!confirm(message))return;
+ if(isIssued){
+  const typed=prompt('For an issued or approved quote, type the exact quote number to confirm permanent deletion:', '');
+  if(typed!==reference){if(typed!==null)alert('Quote number did not match. Nothing was deleted.');return}
+ }
+ button.disabled=true;
+ try{
+  const {data,error}=await sb.from('quotes').delete().eq('id',id).eq('owner_id',authUser.id).select('id');
+  if(error)throw error;
+  if(!data||data.length!==1)throw new Error('No matching owned quote was deleted. Refresh and verify its status.');
+  try{localStorage.removeItem('urbancare-quote-note-pending-'+id)}catch(e){}
+  if(activeQuoteId===id){
+   activeQuoteId=null;activeQuoteSourceId=null;activeQuoteImagePath=null;previewQuoteImageUrl=null;
+  }
+  await loadQuotes();
+  $('quotesStatus').textContent='Deleted quote '+reference+' from the register. Attached PDF or photo files may still exist in private storage.';
+ }catch(error){
+  alert('Quote was not deleted: '+(error?.message||'Unknown error')+
+   (error?.code==='23503'?' Linked variations or revisions must be removed first.':''));
+  button.disabled=false;
+ }
 }
 async function loadQuotes(){
  if(!sb||!authUser)return;
