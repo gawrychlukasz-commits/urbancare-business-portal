@@ -365,7 +365,36 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 
 .quote-delete-action{margin-left:6px!important;color:#a52424!important;border-color:#c98585!important;background:#fff!important}
 .quote-delete-action:hover:not(:disabled){background:#fff0ef!important;border-color:#a52424!important;color:#891c1c!important}
-.bpl-report-list{display:grid;gap:9px}.bpl-report-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:15px;border:1px solid #d6ddd5;border-radius:8px;background:#fff}.bpl-report-row strong{display:block;font-size:14px}.bpl-report-row small{display:block;color:#687269;font-size:12px;margin-top:4px}.bpl-report-row .report-actions{display:flex;gap:7px;flex-wrap:wrap}.bpl-report-row .report-actions button{white-space:nowrap}@media(max-width:700px){.bpl-report-row{align-items:flex-start;flex-direction:column}}</style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>.client-detail-trigger{background:none;border:0;padding:0;color:inherit;font:inherit;font-weight:700;text-decoration:underline dotted;cursor:pointer;text-align:left}#clientDetailCloud{position:fixed;z-index:9999;width:min(440px,calc(100vw - 16px));max-height:80vh;overflow:auto;background:#fff;color:#202820;border:1px solid #c8d3c8;border-radius:12px;padding:16px;box-shadow:0 8px 30px #0003;font-size:13px;box-sizing:border-box}#clientDetailCloud[hidden]{display:none}#clientDetailCloud dl{display:grid;grid-template-columns:105px 1fr;gap:7px 12px;margin:14px 0 0}#clientDetailCloud dt{color:#586458;font-weight:600}#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.client-detail-close{float:right;border:0;background:none;font-size:22px;cursor:pointer}</style></head><body class="auth-locked">
+.bpl-report-list{display:grid;gap:9px}.bpl-report-row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:15px;border:1px solid #d6ddd5;border-radius:8px;background:#fff}.bpl-report-row strong{display:block;font-size:14px}.bpl-report-row small{display:block;color:#687269;font-size:12px;margin-top:4px}.bpl-report-row .report-actions{display:flex;gap:7px;flex-wrap:wrap}.bpl-report-row .report-actions button{white-space:nowrap}@media(max-width:700px){.bpl-report-row{align-items:flex-start;flex-direction:column}}</style><style>#quotePreview{border-radius:0;color:#111;aspect-ratio:210/297;min-height:1050px;box-sizing:border-box}.quote-sheet:not(.quote-sheet-variation) .quote-selected{background:white;color:#111;border-top:1px solid #aaa}.quote-inline-field{width:100%;min-width:0;font:inherit;color:inherit;border:1px dashed #c9d1c9;background:#fff;padding:4px;resize:vertical}.quote-inline-field:focus{outline:2px solid #50745a}.quote-inline-wrap{display:grid;gap:3px;margin:3px 0}.quote-inline-wrap label{font-size:9px;color:#68746b}.quote-option .quote-inline-wrap{flex:1}.quote-option .quote-inline-wrap:last-child{max-width:100px}.quote-exporting .quote-inline-wrap,.quote-exporting .quote-editor-tools{display:none!important}.quote-editing:not(.quote-exporting) .quote-inline-original{display:none!important}.quote-editing:not(.quote-exporting) #qpOption1,.quote-editing:not(.quote-exporting) #qpOption2{display:flex!important}.quote-editing:not(.quote-exporting) #qpCustom{display:flex!important}.quote-editor-tools{font-size:11px;margin:8px 0}.quote-editing:not(.quote-exporting) #qpImagePlaceholder{display:block!important;min-height:0;padding:8px}.quote-exporting #qpImagePlaceholder{display:none!important}@media(max-width:560px){#quotePreview{aspect-ratio:auto;min-height:0}}</style><style>
+/* Client directory: stable, viewport-aware details panel. */
+.client-detail-trigger{display:inline-flex;align-items:center;gap:6px;max-width:100%;background:none;border:0;padding:4px 0;color:inherit;font:inherit;font-weight:750;cursor:pointer;text-align:left;text-decoration:underline dotted;text-underline-offset:3px}
+.client-detail-trigger:hover,.client-detail-trigger:focus-visible,.client-detail-trigger[aria-expanded=true]{color:#315c3e;text-decoration:underline}
+.client-detail-trigger:focus-visible{outline:2px solid #4d7258;outline-offset:4px;border-radius:3px}
+.client-detail-icon{flex:none;color:#718276;font-size:12px;text-decoration:none}
+#clientDetailCloud{position:fixed;z-index:9999;width:min(420px,calc(100vw - 24px));max-height:min(620px,calc(100dvh - 24px));display:flex;flex-direction:column;background:#fff;color:#17201b;border:1px solid #cbd6cc;border-radius:12px;box-shadow:0 12px 38px #18291c30;box-sizing:border-box;overflow:hidden;font-size:13px;line-height:1.4;isolation:isolate}
+#clientDetailCloud[hidden],.auth-locked #clientDetailCloud{display:none!important}
+.client-detail-head{background:#161d19;color:#fff;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:15px 17px;flex:none;border-top:4px solid #c9f400}
+.client-detail-head strong{display:block;font-size:16px;overflow-wrap:anywhere;line-height:1.3}
+.client-detail-badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:11px;font-weight:650}
+.client-detail-badge{border:1px solid #708176;border-radius:20px;padding:2px 8px;color:#e8eee9}
+.client-detail-badge.good{color:#c9fbcf;border-color:#708b73}
+.client-detail-badge.warn{color:#ffd8ad;border-color:#a7804e}
+.client-detail-close{flex:none;border:1px solid #849188;background:transparent;color:white;border-radius:6px;font-size:21px;line-height:1;min-width:32px;min-height:32px;cursor:pointer}
+.client-detail-close:hover,.client-detail-close:focus-visible{background:#33483a}
+.client-detail-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:4px 17px 16px;scrollbar-width:thin}
+.client-detail-group{padding:11px 0 8px}
+.client-detail-group+.client-detail-group{border-top:1px solid #e8ede8}
+.client-detail-group h3{margin:0 0 8px;font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#66766a;font-weight:750}
+#clientDetailCloud dl{display:grid;grid-template-columns:minmax(96px,112px) minmax(0,1fr);gap:5px 10px;margin:0}
+#clientDetailCloud dt{color:#56675a;font-size:12px;font-weight:600}
+#clientDetailCloud dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-weight:550;user-select:text}
+#clientDetailCloud dd.client-detail-missing{font-weight:400;color:#89938a}
+#clientDetailCloud .client-detail-notes{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font-size:13px;user-select:text;line-height:1.5}
+#clientDetailCloud .client-detail-notes.missing{color:#89938a}
+#clients .client-detail-help{margin:0 0 10px;color:#6f7770;font-size:12px}
+#clientDetailCloud.is-mobile{max-height:min(76dvh,620px);width:min(440px,calc(100vw - 24px))}
+@media print{#clientDetailCloud{display:none!important}}
+</style></head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
 <div class="sub" style="color:#526a58;margin-top:12px">Private Business Portal</div>
@@ -397,7 +426,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 </div><div class="grid"><div class="panel"><div class="heading"><div><h2>Recent activity</h2><div class="muted">Illustrative overview of the connected workflow</div></div></div><table class="table"><thead><tr><th>Client</th><th>Record</th><th>Stage</th></tr></thead><tbody><tr><td>Padel Point</td><td>Glass cleaning / service report</td><td><span class="status warn">Ready for invoice review</span></td></tr><tr><td>Tribe Padel</td><td>Glass cleaning / quote</td><td><span class="status draft">Pending approval</span></td></tr></tbody></table></div><div class="panel"><h2>How it will work</h2><div class="step"><span class="num">1</span><div><b>Save the client once</b><p>Contact, site and billing details shared across modules</p></div></div><div class="step"><span class="num">2</span><div><b>Prepare quote & complete work</b><p>Link accepted quote to a job and report</p></div></div><div class="step"><span class="num">3</span><div><b>Generate invoice from job</b><p>Review final amount and issue number on send</p></div></div><div class="step"><span class="num">4</span><div><b>Track payment</b><p>Record settled and overdue balances</p></div></div></div></div></section>
 <section class="section hide" id="clients"><div class="toolbar"><input id="clientSearch" aria-label="Search client" placeholder="Search client or contact"><button class="btn outline" id="refreshClients" type="button">Refresh clients</button><button class="btn outline" id="toggleInactiveClients" type="button">Inactive Clients (0)</button></div>
 <div class="panel"><div class="heading"><div><h2 id="clientsListTitle">Active client directory</h2><p class="muted">Protected Supabase records; inactive clients retain their existing history.</p></div><span class="status good">Connected</span></div>
-<p id="clientStatus" class="smallnote" role="status">Waiting for login…</p>
+<p id="clientStatus" class="smallnote" role="status">Waiting for login…</p><p class="client-detail-help">Hover over a client name to view details. Tap or click to keep them open.</p>
 <table class="table"><thead><tr><th>Business</th><th>Contact</th><th>Location</th><th></th></tr></thead><tbody id="clientRows"></tbody></table></div>
 <div class="panel"><h2 id="clientFormTitle">Add client</h2><form id="clientForm"><div class="client-form-wrap">
 <div class="field span client-form-heading"><strong>Business identity</strong><p class="smallnote">Keep the client directory name separate from the legal company responsible for payment.</p></div>
@@ -637,7 +666,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Private archive shared with URBANCARE Reports and Map & Tasks'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
 // Live clients are loaded from Supabase. No invoice client examples are treated as real records.
 const $=id=>document.getElementById(id); const aud=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v);const dateStr=d=>new Intl.DateTimeFormat('en-AU',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(d);
-document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{const page=b.dataset.page;document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('hide',x.id!==page));$('pageTitle').textContent=pages[page][0];$('pageSubtitle').textContent=pages[page][1];window.scrollTo(0,0)}));
+document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{const page=b.dataset.page;hideClientDetails();document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('hide',x.id!==page));$('pageTitle').textContent=pages[page][0];$('pageSubtitle').textContent=pages[page][1];window.scrollTo(0,0)}));
 document.querySelectorAll('.dashboard-shortcut[data-target-page]').forEach(button=>{
  button.addEventListener('click',()=>{
    const target=document.querySelector('#nav [data-page="'+button.dataset.targetPage+'"]');
@@ -650,7 +679,7 @@ const SB_URL='https://ysztlxvekbnqoikkvuii.supabase.co';
 const SB_PUBLISHABLE='sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji';
 let sb=null;
 function setAuthMessage(message,isError=false){$('authStatus').textContent=isError?'':' '+message;$('authError').textContent=isError?message:'';}
-function showLoggedOut(){authUser=null;$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
+function showLoggedOut(){hideClientDetails();authUser=null;$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
 async function showLoggedIn(user){
  if(!user)return showLoggedOut();
  authUser=user;document.body.classList.remove('auth-locked');$('signedInEmail').textContent=user.email||'Signed in';
@@ -709,10 +738,98 @@ function clientDirectoryPriority(c){
  if(c.is_verified===false)return 1; // red, pending verification
  return 0; // complete, verified clients first
 }
-let clientDetailPinned=false,clientDetailAnchor=null;
-function hideClientDetails(){const p=document.getElementById('clientDetailCloud');if(p)p.hidden=true;if(clientDetailAnchor)clientDetailAnchor.setAttribute('aria-expanded','false');clientDetailAnchor=null;clientDetailPinned=false}
-function showClientDetails(c,anchor,pin){let p=document.getElementById('clientDetailCloud');if(!p){p=document.createElement('aside');p.id='clientDetailCloud';p.setAttribute('role','region');p.setAttribute('aria-label','Client details');document.body.append(p);p.addEventListener('mouseleave',()=>{if(!clientDetailPinned)hideClientDetails()})}if(clientDetailPinned&&!pin)return;if(clientDetailAnchor)clientDetailAnchor.setAttribute('aria-expanded','false');clientDetailAnchor=anchor;clientDetailPinned=pin;anchor.setAttribute('aria-expanded','true');p.replaceChildren();const head=document.createElement('strong');head.textContent=c.business_name;p.append(head);const close=document.createElement('button');close.type='button';close.textContent='×';close.className='client-detail-close';close.setAttribute('aria-label','Close client details');close.onclick=hideClientDetails;p.append(close);const dl=document.createElement('dl');for(const [label,value] of [['Trading name',c.trading_name],['Legal entity',c.legal_billing_entity],['ABN',c.client_abn],['Contact',c.contact_name],['Phone',c.phone],['Email',c.email],['Accounts email',c.accounts_email],['Site address',c.site_address],['Billing address',c.billing_address],['PO / reference',c.purchase_order_ref],['Status',c.is_active?'Active':'Inactive'],['Verification',c.is_verified?'Verified':'Unverified'],['Internal notes',c.notes]]){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value||'Not recorded';dl.append(dt,dd)}p.append(dl);p.hidden=false;const r=anchor.getBoundingClientRect();p.style.left=Math.max(8,Math.min(r.left,innerWidth-p.offsetWidth-8))+'px';p.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-p.offsetHeight-8))+'px'}
-document.addEventListener('pointerdown',e=>{if(clientDetailPinned&&!e.target.closest('#clientDetailCloud,.client-detail-trigger'))hideClientDetails()});document.addEventListener('keydown',e=>{if(e.key==='Escape')hideClientDetails()});window.addEventListener('resize',hideClientDetails);window.addEventListener('scroll',e=>{if(!e.target.closest?.('#clientDetailCloud'))hideClientDetails()},true);
+let clientDetailPinned=false,clientDetailAnchor=null,clientDetailCloseTimer=0;
+function cancelClientDetailClose(){clearTimeout(clientDetailCloseTimer);clientDetailCloseTimer=0}
+function hideClientDetails(){
+ cancelClientDetailClose();
+ const p=$('clientDetailCloud'),anchor=clientDetailAnchor;
+ clientDetailAnchor=null;clientDetailPinned=false;
+ if(anchor)anchor.setAttribute('aria-expanded','false');
+ if(p){p.hidden=true;p.replaceChildren()}
+}
+function scheduleClientDetailClose(anchor=clientDetailAnchor){
+ cancelClientDetailClose();
+ if(clientDetailPinned||!anchor||anchor!==clientDetailAnchor)return;
+ clientDetailCloseTimer=setTimeout(()=>{
+  const p=$('clientDetailCloud');
+  if(clientDetailPinned||anchor!==clientDetailAnchor||anchor.matches(':hover')||p?.matches(':hover')||p?.contains(document.activeElement)||(document.activeElement===anchor&&anchor.matches(':focus-visible')))return;
+  hideClientDetails();
+ },450);
+}
+function positionClientDetails(){
+ const p=$('clientDetailCloud'),anchor=clientDetailAnchor;
+ if(!p||p.hidden||!anchor)return;
+ if(!anchor.isConnected||!anchor.getClientRects().length||document.body.classList.contains('auth-locked')){hideClientDetails();return}
+ const r=anchor.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight,gap=10,edge=12;
+ if(r.bottom<0||r.top>vh||r.right<0||r.left>vw){hideClientDetails();return}
+ const mobile=matchMedia('(max-width:650px), (hover:none)').matches;
+ p.classList.toggle('is-mobile',mobile);p.style.left='0px';p.style.top='0px';p.style.bottom='auto';
+ const w=p.offsetWidth,h=p.offsetHeight;
+ if(mobile){p.style.left=Math.max(edge,Math.round((vw-w)/2))+'px';p.style.top='auto';p.style.bottom='max(12px, env(safe-area-inset-bottom))';return}
+ // Prefer the right side, keeping the client-name column free for the next hover.
+ const cell=anchor.closest('td')?.getBoundingClientRect(),right=Math.max(r.right+gap,(cell?.right||r.right)+2);
+ let x,y;
+ if(right+w<=vw-edge){x=right;y=r.top}
+ else if(r.right+gap+w<=vw-edge){x=r.right+gap;y=r.top}
+ else if(r.left-gap-w>=edge){x=r.left-gap-w;y=r.top}
+ else{x=Math.max(edge,Math.min(r.left,vw-w-edge));y=r.bottom+gap+h<=vh-edge?r.bottom+gap:r.top-gap-h}
+ p.style.left=Math.max(edge,Math.min(x,vw-w-edge))+'px';
+ p.style.top=Math.max(edge,Math.min(y,vh-h-edge))+'px';
+}
+function appendClientDetailGroup(body,title,fields){
+ const section=document.createElement('section');section.className='client-detail-group';
+ const heading=document.createElement('h3');heading.textContent=title;section.append(heading);
+ const dl=document.createElement('dl');
+ for(const [label,value] of fields){
+  const dt=document.createElement('dt'),dd=document.createElement('dd'),actual=String(value??'').trim();
+  dt.textContent=label;dd.textContent=actual||'Not recorded';if(!actual)dd.className='client-detail-missing';dl.append(dt,dd);
+ }
+ section.append(dl);body.append(section);
+}
+function showClientDetails(c,anchor,pin=false){
+ cancelClientDetailClose();
+ let p=$('clientDetailCloud');
+ if(!p){
+  p=document.createElement('aside');p.id='clientDetailCloud';p.hidden=true;
+  p.setAttribute('role','region');p.setAttribute('aria-label','Client details');document.body.append(p);
+  p.addEventListener('pointerenter',cancelClientDetailClose);
+  p.addEventListener('pointerleave',()=>scheduleClientDetailClose());
+  p.addEventListener('focusin',cancelClientDetailClose);
+  p.addEventListener('focusout',e=>{if(!p.contains(e.relatedTarget)&&e.relatedTarget!==clientDetailAnchor)scheduleClientDetailClose()});
+ }
+ if(clientDetailAnchor===anchor&&!p.hidden){if(pin)clientDetailPinned=true;positionClientDetails();return}
+ if(clientDetailAnchor)clientDetailAnchor.setAttribute('aria-expanded','false');
+ clientDetailAnchor=anchor;clientDetailPinned=pin;anchor.setAttribute('aria-expanded','true');p.replaceChildren();
+ const head=document.createElement('div');head.className='client-detail-head';
+ const identity=document.createElement('div'),name=document.createElement('strong');name.textContent=c.business_name||'Client';identity.append(name);
+ const badges=document.createElement('div');badges.className='client-detail-badges';
+ for(const [label,kind] of [[c.is_active?'Active':'Inactive',''],[c.is_verified===true?'Verified':c.is_verified===false?'Unverified':'Verification not recorded',c.is_verified===true?'good':'warn']]){
+  const badge=document.createElement('span');badge.className='client-detail-badge '+kind;badge.textContent=label;badges.append(badge);
+ }
+ identity.append(badges);head.append(identity);
+ const close=document.createElement('button');close.type='button';close.textContent='×';close.className='client-detail-close';close.setAttribute('aria-label','Close client details');close.onclick=()=>hideClientDetails();head.append(close);
+ const body=document.createElement('div');body.className='client-detail-body';
+ appendClientDetailGroup(body,'Contact & accounts',[['Contact person',c.contact_name],['Phone',c.phone],['Primary email',c.email],['Accounts email',c.accounts_email]]);
+ appendClientDetailGroup(body,'Locations & billing',[['Site address',c.site_address],['Billing address',c.billing_address],['PO / reference',c.purchase_order_ref]]);
+ appendClientDetailGroup(body,'Business identity',[['Trading name',c.trading_name],['Legal entity',c.legal_billing_entity],['ABN',c.client_abn]]);
+ const notes=document.createElement('section');notes.className='client-detail-group';const heading=document.createElement('h3');heading.textContent='Internal notes';const note=document.createElement('p');const actual=String(c.notes??'').trim();note.className='client-detail-notes'+(actual?'':' missing');note.textContent=actual||'Not recorded';notes.append(heading,note);body.append(notes);
+ p.append(head,body);p.hidden=false;positionClientDetails();
+}
+function createClientDetailTrigger(c){
+ const trigger=document.createElement('button');trigger.type='button';trigger.className='client-detail-trigger';trigger.textContent=c.business_name||'Client';
+ const icon=document.createElement('span');icon.className='client-detail-icon';icon.textContent='ⓘ';icon.setAttribute('aria-hidden','true');trigger.append(icon);
+ trigger.setAttribute('aria-label','View details for '+c.business_name);trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','clientDetailCloud');
+ trigger.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse')showClientDetails(c,trigger)});
+ trigger.addEventListener('pointerleave',()=>scheduleClientDetailClose(trigger));
+ trigger.addEventListener('focus',()=>{if(trigger.matches(':focus-visible'))showClientDetails(c,trigger)});
+ trigger.addEventListener('blur',e=>{if(!$('clientDetailCloud')?.contains(e.relatedTarget))scheduleClientDetailClose(trigger)});
+ trigger.addEventListener('click',()=>{if(clientDetailAnchor===trigger&&clientDetailPinned){hideClientDetails();return}showClientDetails(c,trigger,true)});
+ return trigger;
+}
+document.addEventListener('pointerdown',e=>{if(clientDetailAnchor&&!e.target.closest('#clientDetailCloud,.client-detail-trigger'))hideClientDetails()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&clientDetailAnchor)hideClientDetails()});
+window.addEventListener('resize',positionClientDetails);
+window.addEventListener('scroll',e=>{if(!e.target.closest?.('#clientDetailCloud'))positionClientDetails()},true);
 function renderClients(){hideClientDetails();
  const term=$('clientSearch').value.trim().toLocaleLowerCase('en-AU');
  const selected=clientRecords.filter(c=>Boolean(c.is_active)!==viewingInactiveClients)
@@ -730,7 +847,7 @@ function renderClients(){hideClientDetails();
   if(missing.length)tr.classList.add('client-incomplete-row');
   else if(needsVerification)tr.classList.add('client-unverified-row');
   for(const value of [c.business_name,c.contact_name||'—',c.site_address||'—']){
-    const td=document.createElement('td');td.textContent=value;if(!tr.children.length){td.replaceChildren();const trigger=document.createElement('button');trigger.type='button';trigger.className='client-detail-trigger';trigger.textContent=c.business_name+' ⓘ';trigger.setAttribute('aria-label','View details for '+c.business_name);trigger.setAttribute('aria-expanded','false');trigger.onmouseenter=()=>showClientDetails(c,trigger,false);trigger.onmouseleave=()=>{if(!clientDetailPinned)hideClientDetails()};trigger.onfocus=()=>showClientDetails(c,trigger,false);trigger.onblur=()=>{if(!clientDetailPinned)hideClientDetails()};trigger.onclick=()=>showClientDetails(c,trigger,true);td.append(trigger)}tr.appendChild(td);
+    const td=document.createElement('td');td.textContent=value;if(!tr.children.length){td.replaceChildren(createClientDetailTrigger(c))}tr.appendChild(td);
   }
   const td=document.createElement('td');
   const actions=document.createElement('div');actions.className='toolbar';actions.style.margin='0';actions.style.gap='6px';actions.style.alignItems='center';
