@@ -2775,7 +2775,7 @@ async function loadAudit(){
  try{
   let q=sb.from('map_activity_history').select('id,occurred_at,project_id,project_title,site,plan_name,task_id,task_number,task_title,actor_name,actor_email,actor_role,category,action,details',{count:'exact'}).order('occurred_at',{ascending:false}).order('id',{ascending:false});
   const search=$('auditSearch').value.trim().toLowerCase().slice(0,200),category=$('auditCategory').value,period=$('auditPeriod').value;
-  if(search)q=q.ilike('search_text','%'+search.replace(/[\\%_]/g,'\\void initAuth();')+'%');
+  if(search)q=q.ilike('search_text','%'+search.replace(/[\\%_]/g,'\\$&')+'%');
   if(category)q=q.eq('category',category);
   if(period)q=q.gte('occurred_at',new Date(Date.now()-Number(period)*86400000).toISOString());
   const {data,error,count}=await q.range(auditOffset,auditOffset+auditLimit-1);
