@@ -425,6 +425,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
 <button data-page="clients"><span class="ico">♙</span>Clients</button>
 <button data-page="contractors"><span class="ico">⚒</span>Contractors</button>
+<button data-page="activity-history" style="display:none"><span class="ico">◷</span>Activity history</button>
 <button data-page="quotes"><span class="ico">▤</span>Quotes</button>
 <button data-page="reports"><span class="ico">▧</span>Reports</button>
 <button data-page="invoices"><span class="ico">▣</span>Invoices</button>
@@ -463,6 +464,22 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <div class="field span hide" id="clientVerificationBox"><p class="smallnote"><strong>Verification:</strong> Review the prefilled information. Clicking <strong>Save / Verify client</strong> confirms the details, removes the red highlight and changes the status to VERIFIED.</p></div>
 </div><div class="toolbar"><button type="submit" class="btn" id="clientSave">Save client</button><button class="btn outline" type="button" id="clientCancel">Cancel / New</button></div></form></div></section>
 
+
+<section class="section hide" id="activity-history">
+ <div class="panel">
+  <div class="heading"><div><h2>Map &amp; Tasks activity</h2><p class="muted">Private owner audit trail · Sydney time · saved online actions</p></div><button type="button" class="btn outline" id="auditRefresh">Refresh</button></div>
+  <div class="toolbar" style="flex-wrap:wrap;align-items:end">
+   <div class="field" style="flex:2;min-width:220px"><label for="auditSearch">Search activity</label><input id="auditSearch" placeholder="Person, email, project, task or action"></div>
+   <div class="field"><label for="auditCategory">Activity type</label><select id="auditCategory"><option value="">All activity</option><option>Access</option><option>Projects</option><option>Plans</option><option>Tasks</option><option>FM workflow</option><option>Photos &amp; comments</option><option>Notifications</option><option>Reports</option></select></div>
+   <div class="field"><label for="auditPeriod">Time period</label><select id="auditPeriod"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="">All history</option></select></div>
+   <button type="button" class="btn outline" id="auditClear">Clear filters</button>
+  </div>
+  <p id="auditStatus" role="status" class="smallnote">Sign in to load history.</p>
+  <div style="overflow-x:auto"><table class="table" style="min-width:880px"><thead><tr><th>Date / time (Sydney)</th><th>Who</th><th>Action</th><th>Project / location</th><th>Details</th></tr></thead><tbody id="auditRows"></tbody></table></div>
+  <div class="toolbar" style="justify-content:space-between;margin-top:12px"><button type="button" class="btn outline" id="auditPrev" disabled>Previous</button><span class="muted" id="auditPage">Page 1</span><button type="button" class="btn outline" id="auditNext" disabled>Next</button></div>
+  <p class="smallnote">History begins when auditing was enabled. Changes appear once saved online. Project openings within one minute are grouped; mouse movements and unsaved edits are not recorded. System-generated events are labelled System.</p>
+ </div>
+</section>
 <section class="section hide" id="contractors">
  <div class="toolbar"><input id="contractorSearch" aria-label="Search contractors" placeholder="Search business, trade, area or contact"><select id="contractorFilter" aria-label="Filter contractors"><option value="active">All active contractors</option><option value="verified">Verified / available</option><option value="review">Needs review</option><option value="archived">Archived</option></select><button type="button" class="btn outline" id="refreshContractors">Refresh</button><button type="button" class="btn" id="newContractor">+ Add contractor</button></div>
  <div class="panel"><div class="heading"><div><h2>Contractor directory</h2><p class="muted">Trade contacts for client referrals and FM requests.</p></div><span id="contractorCount" class="status good">0 verified</span></div>
@@ -728,7 +745,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
-const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],contractors:['Contractors','Manage verified trade contacts for client maintenance referrals'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Private archive shared with URBANCARE Reports and Map & Tasks'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
+const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],contractors:['Contractors','Manage verified trade contacts for client maintenance referrals'],'activity-history':['Activity history','Track activity across your Map & Tasks projects'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Private archive shared with URBANCARE Reports and Map & Tasks'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
 // Live clients are loaded from Supabase. No invoice client examples are treated as real records.
 const $=id=>document.getElementById(id); const aud=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v);const dateStr=d=>new Intl.DateTimeFormat('en-AU',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(d);
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{const page=b.dataset.page;hideClientDetails();document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('hide',x.id!==page));$('pageTitle').textContent=pages[page][0];$('pageSubtitle').textContent=pages[page][1];window.scrollTo(0,0)}));
@@ -744,10 +761,11 @@ const SB_URL='https://ysztlxvekbnqoikkvuii.supabase.co';
 const SB_PUBLISHABLE='sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji';
 let sb=null;
 function setAuthMessage(message,isError=false){$('authStatus').textContent=isError?'':' '+message;$('authError').textContent=isError?message:'';}
-function showLoggedOut(){hideClientDetails();authUser=null;clearContractorSession();$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
+function showLoggedOut(){hideClientDetails();authUser=null;clearContractorSession();clearAuditSession();$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
 async function showLoggedIn(user){
  if(!user)return showLoggedOut();
  authUser=user;document.body.classList.remove('auth-locked');$('signedInEmail').textContent=user.email||'Signed in';
+ void auditCheckOwner().catch(()=>{});
  await loadClients();
  if(!$('contractors').classList.contains('hide'))void loadContractors();
  await loadInvoiceHistory();
@@ -2705,6 +2723,75 @@ ctrField('licence_status').onchange=ctrSyncFields;ctrField('wc_status').onchange
 document.querySelector('#nav [data-page="contractors"]').addEventListener('click',()=>void loadContractors());
 ctrSyncFields();
 if(location.hash==='#contractors')document.querySelector('#nav [data-page="contractors"]').click();
+
+
+let auditSequence=0,auditOffset=0,auditAvailable=false,auditTimer=null;
+const auditLimit=50,auditNav=document.querySelector('#nav [data-page="activity-history"]');
+const auditDate=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',day:'2-digit',month:'short',year:'numeric'});
+const auditClock=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:true,timeZoneName:'short'});
+const auditStages={new_request:'Received',review:'Acknowledged',trade_assigned:'Trade assigned',scheduled:'Scheduled',done:'Completed'};
+function clearAuditSession(){
+ ++auditSequence;auditOffset=0;auditAvailable=false;clearTimeout(auditTimer);auditNav.style.display='none';
+ $('auditRows').replaceChildren();$('auditStatus').textContent='Sign in to load history.';$('auditPage').textContent='Page 1';$('auditPrev').disabled=true;$('auditNext').disabled=true;
+ $('auditSearch').value='';$('auditCategory').value='';$('auditPeriod').value='7';
+}
+async function auditCheckOwner(){
+ if(!sb||!authUser)return;
+ const uid=authUser.id;
+ const {data,error}=await sb.from('map_workspace_owners').select('user_id').eq('user_id',uid).maybeSingle();
+ if(authUser?.id!==uid)return;
+ auditAvailable=!!data&&!error;auditNav.style.display=auditAvailable?'':'none';
+ if(!auditAvailable){if(!$('activity-history').classList.contains('hide'))document.querySelector('#nav [data-page="dashboard"]').click();return}
+ if(location.hash==='#activity-history')auditNav.click();
+ else if(!$('activity-history').classList.contains('hide'))void loadAudit();
+}
+function auditCell(tr,main,sub){
+ const td=document.createElement('td'),strong=document.createElement('strong');strong.textContent=main||'—';td.append(strong);
+ if(sub){const p=document.createElement('div');p.className='muted';p.style.marginTop='4px';p.textContent=sub;td.append(p)}tr.append(td);return td;
+}
+function auditRender(rows){
+ const root=$('auditRows');root.replaceChildren();
+ for(const x of rows){
+  const tr=document.createElement('tr'),date=new Date(x.occurred_at);
+  auditCell(tr,auditDate.format(date),auditClock.format(date));
+  auditCell(tr,x.actor_name||x.actor_email||'System', [x.actor_email&&x.actor_email!==x.actor_name?x.actor_email:'',x.actor_role==='client'?'Client':x.actor_role==='admin'?'Project admin':x.actor_role==='user'?'Project user':x.actor_role].filter(Boolean).join(' · '));
+  auditCell(tr,x.action,x.category);
+  const locationCell=auditCell(tr,x.project_title||'Workspace',[x.site,x.plan_name,x.task_number?'Task #'+x.task_number:'',x.task_title].filter(Boolean).join(' · '));
+  if(/^[0-9a-f-]{36}$/i.test(x.project_id||'')&& !/deleted|removed/i.test(x.action)){
+   const a=document.createElement('a'),u=new URL('https://reports.urbancare.au/map-tasks.html');u.searchParams.set('project',x.project_id);
+   if(/^[0-9a-f-]{36}$/i.test(x.task_id||''))u.searchParams.set('task',x.task_id);
+   a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='Open '+(x.task_id?'task':'project')+' ↗';a.style.display='inline-block';a.style.marginTop='5px';locationCell.append(a);
+  }
+  const td=document.createElement('td');let detail=x.details||'—';
+  if(x.action==='Status changed')detail=detail.split(' → ').map(v=>auditStages[v]||v).join(' → ');
+  td.textContent=detail;td.style.whiteSpace='pre-wrap';td.style.overflowWrap='anywhere';td.style.maxWidth='320px';tr.append(td);root.append(tr);
+ }
+ if(!rows.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=5;td.textContent='No activity matches these filters.';tr.append(td);root.append(tr)}
+}
+async function loadAudit(){
+ if(!sb||!authUser||!auditAvailable)return;
+ const uid=authUser.id,seq=++auditSequence;
+ $('auditStatus').textContent='Loading activity…';$('auditPrev').disabled=true;$('auditNext').disabled=true;$('auditRows').replaceChildren();
+ try{
+  let q=sb.from('map_activity_history').select('id,occurred_at,project_id,project_title,site,plan_name,task_id,task_number,task_title,actor_name,actor_email,actor_role,category,action,details',{count:'exact'}).order('occurred_at',{ascending:false}).order('id',{ascending:false});
+  const search=$('auditSearch').value.trim().toLowerCase().slice(0,200),category=$('auditCategory').value,period=$('auditPeriod').value;
+  if(search)q=q.ilike('search_text','%'+search.replace(/[\\%_]/g,'\\void initAuth();')+'%');
+  if(category)q=q.eq('category',category);
+  if(period)q=q.gte('occurred_at',new Date(Date.now()-Number(period)*86400000).toISOString());
+  const {data,error,count}=await q.range(auditOffset,auditOffset+auditLimit-1);
+  if(seq!==auditSequence||authUser?.id!==uid)return;if(error)throw error;
+  auditRender(data||[]);$('auditStatus').textContent=(count??data?.length??0)+' saved activities'+(count?' · newest first':'');
+  $('auditPage').textContent='Page '+(Math.floor(auditOffset/auditLimit)+1);$('auditPrev').disabled=auditOffset===0;$('auditNext').disabled=!(count>auditOffset+auditLimit);
+ }catch(e){if(seq===auditSequence&&authUser?.id===uid)$('auditStatus').textContent='Unable to load activity history. '+(e.message||'Try refreshing.')}
+}
+function auditRestart(){auditOffset=0;void loadAudit()}
+auditNav.addEventListener('click',()=>{auditOffset=0;void loadAudit()});
+$('auditRefresh').onclick=()=>void loadAudit();
+$('auditPrev').onclick=()=>{auditOffset=Math.max(0,auditOffset-auditLimit);void loadAudit()};
+$('auditNext').onclick=()=>{auditOffset+=auditLimit;void loadAudit()};
+$('auditSearch').oninput=()=>{++auditSequence;clearTimeout(auditTimer);auditTimer=setTimeout(auditRestart,300)};
+$('auditCategory').onchange=auditRestart;$('auditPeriod').onchange=auditRestart;
+$('auditClear').onclick=()=>{$('auditSearch').value='';$('auditCategory').value='';$('auditPeriod').value='7';auditRestart()};
 
 void initAuth();
 </script><script src="quote-verification.js"></script><script>(()=>{const sheet=document.getElementById('quotePreview'),form=document.getElementById('quoteForm');const pairs=[["qClient","qpClient"],["qNumber","qpNumber"],["qDate","qpDates"],["qValidity","qpDates"],["qTitle","qpTitle"],["qScope","qpScope"],["qMethod","qpMethod"],["qExclusions","qpExclusions"],["qOption1","qpOption1Label"],["qPrice1","qpOption1Amount"],["qOption2","qpOption2Label"],["qPrice2","qpOption2Amount"],["qCustomTotal","qpCustomAmount"],["qSelected","qpTotalLabel"],["qExtras","qpExtras"],["qArrangements","qpArrangements"],["qImage","qpImagePlaceholder"]];const controls=[];for(const [id,target] of pairs){const original=document.getElementById(id),dest=document.getElementById(target);if(!original||!dest)continue;const wrap=document.createElement('div');wrap.className='quote-inline-wrap';const label=document.createElement('label');label.textContent=form.querySelector('label[for="'+id+'"]')?.textContent||id;const input=original.cloneNode(true);input.removeAttribute('id');input.removeAttribute('required');input.className='quote-inline-field';wrap.append(label,input);if(id==='qImage'){dest.after(wrap)}else{dest.classList.add('quote-inline-original');dest.after(wrap)}controls.push([original,input,wrap]);input.addEventListener('input',()=>{if(input.type==='file'){original.files=input.files;original.dispatchEvent(new Event('change',{bubbles:true}))}else{original.value=input.value;original.dispatchEvent(new Event('input',{bubbles:true}));if(input.tagName==='SELECT')original.dispatchEvent(new Event('change',{bubbles:true}))}})}const sync=()=>{const variation=sheet.classList.contains('quote-sheet-variation');form.querySelector(':scope > .fields').style.display=variation?'':'none';form.querySelector(':scope > .toolbar').style.display=variation?'':'none';sheet.classList.toggle('quote-editing',!variation);for(const [o,i,w] of controls){w.hidden=variation;if(i.type==='file')continue;if(i.tagName==='SELECT'&&i.innerHTML!==o.innerHTML)i.innerHTML=o.innerHTML;if(document.activeElement!==i&&i.value!==o.value)i.value=o.value;i.disabled=document.getElementById('qSave').disabled}for(const [o] of controls){const field=o.closest('.field');if(field)field.hidden=!variation} };const toolbar=document.createElement('div');toolbar.className='quote-editor-tools';toolbar.textContent='Edit your quotation directly in the PDF layout below.';sheet.before(toolbar);const noteField=document.getElementById("qInternalNote").closest(".field");toolbar.after(noteField);noteField.querySelector("input").setAttribute("form","quoteForm");const actions=document.createElement('div');actions.className='toolbar no-print';for(const [id,title] of [['qNew','New separate quote']]){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=title;b.onclick=()=>document.getElementById(id).click();actions.append(b)}const pdf=document.createElement('button');pdf.type='button';pdf.className='btn outline';pdf.textContent='Download PDF';actions.append(pdf);sheet.after(actions);const register=document.createElement('button');register.type='button';register.className='btn';register.textContent='Save to Quote Register ↑';actions.append(register);register.onclick=async()=>{if(!form.reportValidity())return;register.disabled=true;document.getElementById('qFormStatus').textContent='Saving quotation…';try{await saveQuote({preventDefault(){}});if(document.getElementById('qFormStatus').textContent==='Quote draft saved online. No quote sent or issued.'){document.getElementById('quotesRows').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});}else{document.getElementById('qFormStatus').scrollIntoView({behavior:'smooth',block:'center'});}}finally{register.disabled=false}};pdf.onclick=async()=>{if(!document.getElementById('qClient').value||!document.getElementById('qScope').value.trim())return alert('Choose a client and enter scope first.');pdf.disabled=true;sheet.classList.add('quote-exporting');try{await document.fonts.ready;const canvas=await html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#fff'});const doc=new jspdf.jsPDF('p','mm','a4');const h=canvas.height*190/canvas.width;if(h>277){alert('Quotation exceeds one A4 page. Shorten the scope or arrangements before downloading.');return}doc.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',10,10,190,h);doc.save('URBANCARE_Quote_'+(document.getElementById('qNumber').value||'Draft')+'.pdf')}catch(e){alert('PDF generation failed: '+e.message)}finally{sheet.classList.remove('quote-exporting');pdf.disabled=false}};new MutationObserver(sync).observe(sheet,{attributes:true,attributeFilter:['class']});setInterval(sync,500);sync()})();</script><script src="./report-archive-bpl.js" defer></script></body></html>
