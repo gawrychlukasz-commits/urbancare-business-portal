@@ -394,7 +394,22 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 #clients .client-detail-help{margin:0 0 10px;color:#6f7770;font-size:12px}
 #clientDetailCloud.is-mobile{max-height:min(76dvh,620px);width:min(440px,calc(100vw - 24px))}
 @media print{#clientDetailCloud{display:none!important}}
-</style></head><body class="auth-locked">
+</style>
+<style>
+#contractors .ctr-checks{display:grid;gap:9px}
+#contractors .ctr-checks label{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:inherit;font-weight:500;margin:0}
+#contractors .ctr-checks input{width:16px;min-width:16px;height:16px;margin:2px 0 0;accent-color:#36543d}
+#contractors .ctr-compact{display:block;font-size:12px;color:#647267;margin-top:5px;white-space:normal}
+#contractors .ctr-name{border:0;background:none;color:inherit;padding:0;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#contractors .ctr-status-verified{color:#196a35;background:#e4f3e6}
+#contractors .ctr-status-review{color:#9d2d28;background:#fbe9e8}
+#contractors .ctr-status-archived{color:#555;background:#eee}
+#contractors .toolbar .btn{white-space:nowrap}
+#contractors .table td{vertical-align:top}
+#contractors .field[hidden]{display:none!important}
+@media(max-width:600px){#contractors .toolbar{gap:8px}#contractors .toolbar>input,#contractors .toolbar>select{width:100%;flex:1 1 100%}#contractors .table{min-width:650px}}
+</style>
+</head><body class="auth-locked">
 <section id="authGate" aria-label="URBANCARE private login"><div class="auth-card">
 <img src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE">
 <div class="sub" style="color:#526a58;margin-top:12px">Private Business Portal</div>
@@ -409,6 +424,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <aside class="sidebar"><div><img class="logo" src="https://reports.urbancare.au/urbancare-wordmark.png" alt="URBANCARE"><div class="sub">Business management · Preview</div></div><nav class="nav" id="nav">
 <button class="active" data-page="dashboard"><span class="ico">▦</span>Dashboard</button>
 <button data-page="clients"><span class="ico">♙</span>Clients</button>
+<button data-page="contractors"><span class="ico">⚒</span>Contractors</button>
 <button data-page="quotes"><span class="ico">▤</span>Quotes</button>
 <button data-page="reports"><span class="ico">▧</span>Reports</button>
 <button data-page="invoices"><span class="ico">▣</span>Invoices</button>
@@ -446,6 +462,55 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <div class="field span"><label for="clientNotes">Internal notes</label><textarea id="clientNotes" rows="2"></textarea></div>
 <div class="field span hide" id="clientVerificationBox"><p class="smallnote"><strong>Verification:</strong> Review the prefilled information. Clicking <strong>Save / Verify client</strong> confirms the details, removes the red highlight and changes the status to VERIFIED.</p></div>
 </div><div class="toolbar"><button type="submit" class="btn" id="clientSave">Save client</button><button class="btn outline" type="button" id="clientCancel">Cancel / New</button></div></form></div></section>
+
+<section class="section hide" id="contractors">
+ <div class="toolbar"><input id="contractorSearch" aria-label="Search contractors" placeholder="Search business, trade, area or contact"><select id="contractorFilter" aria-label="Filter contractors"><option value="active">All active contractors</option><option value="verified">Verified / available</option><option value="review">Needs review</option><option value="archived">Archived</option></select><button type="button" class="btn outline" id="refreshContractors">Refresh</button><button type="button" class="btn" id="newContractor">+ Add contractor</button></div>
+ <div class="panel"><div class="heading"><div><h2>Contractor directory</h2><p class="muted">Trade contacts for client referrals and FM requests.</p></div><span id="contractorCount" class="status good">0 verified</span></div>
+ <p id="contractorStatus" class="smallnote" role="status">Open this page to load contractors.</p>
+ <div style="overflow-x:auto"><table class="table"><thead><tr><th>Business / trade</th><th>Contact / area</th><th>Review status</th><th>Actions</th></tr></thead><tbody id="contractorRows"></tbody></table></div></div>
+ <div class="panel" id="contractorFormPanel"><h2 id="contractorFormTitle">Add contractor</h2><p class="muted">Save a draft while gathering documents. Verify only after checking current evidence and the referral arrangement.</p>
+ <form id="contractorForm"><div class="client-form-wrap">
+ <div class="field span client-form-heading"><strong>Business identity &amp; contact</strong><p class="smallnote">Confirm the legal entity using <a href="https://abr.business.gov.au/" target="_blank" rel="noopener noreferrer">ABN Lookup</a>.</p></div>
+ <div class="field"><label for="ctr_business_name">Business / directory name *</label><input name="business_name" id="ctr_business_name" required maxlength="180" placeholder="Trading name"></div>
+ <div class="field"><label for="ctr_legal_name">Registered legal name</label><input name="legal_name" id="ctr_legal_name" maxlength="180"></div>
+ <div class="field"><label for="ctr_abn">ABN</label><input name="abn" id="ctr_abn" inputmode="numeric" maxlength="14" placeholder="11 digits"></div>
+ <div class="field"><label for="ctr_contact_name">Contact person</label><input name="contact_name" id="ctr_contact_name" maxlength="120"></div>
+ <div class="field"><label for="ctr_email">Business email</label><input name="email" id="ctr_email" type="email" maxlength="254"></div>
+ <div class="field"><label for="ctr_phone">Business phone</label><input name="phone" id="ctr_phone" type="tel" maxlength="60"></div>
+ <div class="field"><label for="ctr_website">Website (optional)</label><input name="website" id="ctr_website" maxlength="300"></div>
+ <div class="field"><label for="ctr_service_area">Service area</label><input name="service_area" id="ctr_service_area" maxlength="180" placeholder="e.g. Sydney metro"></div>
+ <div class="field"><label for="ctr_trade">Primary trade / specialty</label><input name="trade" id="ctr_trade" list="contractorTrades" maxlength="120" placeholder="e.g. Electrician"><datalist id="contractorTrades"><option value="Electrician"><option value="Plumber"><option value="Glazier"><option value="Sports court maintenance"><option value="Cleaning"><option value="Builder"><option value="HVAC / refrigeration"><option value="Landscaping"><option value="Roofing"><option value="Painting"><option value="Pest control"><option value="Security / access control"><option value="Fire protection"><option value="General maintenance"></datalist></div>
+ <div class="field"><label for="ctr_service_scope">Services / covered work scope</label><input name="service_scope" id="ctr_service_scope" maxlength="300" placeholder="Work this contractor can undertake"></div>
+ <div class="field span client-form-heading"><strong>Trade licence / registration</strong><p class="smallnote">Check scope, legal entity, class, currency and conditions with <a href="https://verify.licence.nsw.gov.au/home/trades" target="_blank" rel="noopener noreferrer">Verify NSW</a> or the relevant regulator. Requirements depend on the work and property type.</p></div>
+ <div class="field span"><label for="ctr_licence_status">Licence requirement for the listed scope</label><select name="licence_status" id="ctr_licence_status"><option value="unknown">Not yet assessed</option><option value="required">Required — evidence checked</option><option value="not_required">Not required for this scope — reason recorded</option></select></div>
+ <div class="field ctr-licence-required"><label for="ctr_licence_number">Licence / registration number</label><input name="licence_number" id="ctr_licence_number" maxlength="120"></div>
+ <div class="field ctr-licence-required"><label for="ctr_licence_class">Class / issuing authority</label><input name="licence_class" id="ctr_licence_class" maxlength="180"></div>
+ <div class="field ctr-licence-required"><label for="ctr_licence_expiry">Licence expiry</label><input name="licence_expiry" id="ctr_licence_expiry" type="date"></div>
+ <div class="field span ctr-licence-na"><label for="ctr_licence_reason">Reason licence is not required</label><textarea name="licence_reason" id="ctr_licence_reason" maxlength="700" rows="2" placeholder="Scope and regulator / basis checked"></textarea></div>
+ <div class="field span client-form-heading"><strong>Insurance evidence</strong><p class="smallnote">URBANCARE referral standard: current public liability certificate of currency matching the entity and work scope. Workers compensation where applicable; record the basis for any exemption.</p></div>
+ <div class="field"><label for="ctr_pl_insurer">Public liability insurer</label><input name="pl_insurer" id="ctr_pl_insurer" maxlength="120"></div>
+ <div class="field"><label for="ctr_pl_policy">Policy / certificate reference</label><input name="pl_policy" id="ctr_pl_policy" maxlength="180"></div>
+ <div class="field"><label for="ctr_pl_limit">Public liability limit (AUD)</label><input name="pl_limit" id="ctr_pl_limit" type="number" min="1" step="1" max="999999999999" placeholder="e.g. 10000000"></div>
+ <div class="field"><label for="ctr_pl_expiry">Public liability expiry</label><input name="pl_expiry" id="ctr_pl_expiry" type="date"></div>
+ <div class="field span"><label for="ctr_wc_status">Workers compensation</label><select name="wc_status" id="ctr_wc_status"><option value="unknown">Not yet assessed</option><option value="covered">Applicable — policy checked</option><option value="not_required">Not applicable / exempt — reason recorded</option></select><p class="smallnote"><a href="https://www.sira.nsw.gov.au/workers-compensation/exemptions" target="_blank" rel="noopener noreferrer">NSW exemption guidance</a></p></div>
+ <div class="field ctr-wc-covered"><label for="ctr_wc_reference">Workers compensation policy / insurer</label><input name="wc_reference" id="ctr_wc_reference" maxlength="180"></div>
+ <div class="field ctr-wc-covered"><label for="ctr_wc_expiry">Workers compensation expiry</label><input name="wc_expiry" id="ctr_wc_expiry" type="date"></div>
+ <div class="field span ctr-wc-na"><label for="ctr_wc_reason">Reason not applicable / exempt</label><textarea name="wc_reason" id="ctr_wc_reason" maxlength="700" rows="2"></textarea></div>
+ <div class="field span"><label for="ctr_evidence_reference">Evidence location / document references</label><textarea name="evidence_reference" id="ctr_evidence_reference" rows="2" maxlength="1000" placeholder="Certificate filenames, register checks, dates or private record location"></textarea></div>
+ <div class="field span"><label for="ctr_notes">Internal notes (not shared with clients)</label><textarea name="notes" id="ctr_notes" rows="2" maxlength="2000" placeholder="Restrictions, qualifications, renewal reminders or referral notes"></textarea></div>
+ <div class="field span client-form-heading"><strong>Verification checklist</strong><p class="smallnote">Verified means you reviewed the recorded evidence, not legal certification or a guarantee of workmanship.</p></div>
+ <div class="field span ctr-checks">
+ <label><input name="identity_checked" type="checkbox"> ABN is active, legal identity matches, contact details confirmed.</label>
+ <label><input name="licence_checked" type="checkbox"> Required licences / registrations, scope, conditions and currency checked, or not-required basis documented.</label>
+ <label><input name="insurance_checked" type="checkbox"> Public liability certificate reviewed; named insured, work scope, limits, expiry and exclusions considered.</label>
+ <label><input name="workers_comp_checked" type="checkbox"> Workers compensation evidence or reason for exemption reviewed.</label>
+ <label><input name="referral_confirmed" type="checkbox"> Contractor agrees client engages and pays them directly; URBANCARE only refers / coordinates contact. Any referral fee or conflict is disclosed where applicable.</label>
+ <label><input name="contact_share_allowed" type="checkbox"> Contractor’s business contact details may be shared with the relevant client.</label>
+ </div>
+ <div class="field span"><p class="smallnote" id="contractorReviewInfo">Verification expires at the earliest applicable document expiry or 12 months. Re-check job-specific licensing, insurance, safety and client requirements before referring particular work.</p><p class="smallnote" id="contractorFormStatus" role="status"></p></div>
+ </div><div class="toolbar"><button class="btn outline" type="submit" value="draft" id="contractorSaveDraft">Save draft</button><button class="btn" type="submit" value="verify" id="contractorVerify">Save &amp; verify contractor</button><button class="btn outline" id="contractorCancel" type="button">Cancel / New</button></div>
+ </form></div>
+</section>
 <section class="section hide" id="quotes">
 <div class="panel no-print"><div class="heading"><div><h2>Quote register</h2><p class="muted">Imported quotes require your review and original PDF.</p></div><button type="button" class="btn outline small" id="quotesRefresh">Refresh</button></div>
 <div style="display:flex;flex-wrap:wrap;gap:12px;margin:12px 0"><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Total quotes sent</div><strong id="quoteSentCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Quotes approved</div><strong id="quoteApprovedCount" style="font-size:25px">—</strong></div><div style="flex:1;min-width:130px;border:1px solid #d5dfd5;border-radius:9px;padding:12px"><div class="muted">Approval rate</div><strong id="quoteApprovalRate" style="font-size:25px;color:#21723a">—</strong></div></div><p class="smallnote">Approval rate = approved ÷ issued quotes (sent, approved, declined, or records with a recorded sent date). Drafts and TEST excluded.</p><p id="quotesStatus" class="smallnote" role="status">Waiting for connection…</p>
@@ -663,7 +728,7 @@ input:focus,select:focus,textarea:focus{outline-color:#111}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
-const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Private archive shared with URBANCARE Reports and Map & Tasks'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
+const pages={dashboard:['Business overview','Your clients, services and billing in one place'],clients:['Clients','A single directory for quotes, reports and invoices'],contractors:['Contractors','Manage verified trade contacts for client maintenance referrals'],quotes:['Quotes','Prepare proposals linked to clients and jobs'],reports:['Site reports','Private archive shared with URBANCARE Reports and Map & Tasks'],invoices:['Invoices','Create a draft from the saved client and approved work'],payments:['Payments','Track balances and payment status'],expenses:['Expenses','Record and review URBANCARE business expenses'],settings:['Settings','Company information and invoicing preferences']};
 // Live clients are loaded from Supabase. No invoice client examples are treated as real records.
 const $=id=>document.getElementById(id); const aud=v=>new Intl.NumberFormat('en-AU',{style:'currency',currency:'AUD'}).format(v);const dateStr=d=>new Intl.DateTimeFormat('en-AU',{day:'2-digit',month:'long',year:'numeric',timeZone:'UTC'}).format(d);
 document.querySelectorAll('[data-page]').forEach(b=>b.addEventListener('click',()=>{const page=b.dataset.page;hideClientDetails();document.querySelectorAll('[data-page]').forEach(x=>x.classList.toggle('active',x===b));document.querySelectorAll('.section').forEach(x=>x.classList.toggle('hide',x.id!==page));$('pageTitle').textContent=pages[page][0];$('pageSubtitle').textContent=pages[page][1];window.scrollTo(0,0)}));
@@ -679,11 +744,12 @@ const SB_URL='https://ysztlxvekbnqoikkvuii.supabase.co';
 const SB_PUBLISHABLE='sb_publishable_HJyktcNs6Cil-rzOckfBAQ_HxrsV_Ji';
 let sb=null;
 function setAuthMessage(message,isError=false){$('authStatus').textContent=isError?'':' '+message;$('authError').textContent=isError?message:'';}
-function showLoggedOut(){hideClientDetails();authUser=null;$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
+function showLoggedOut(){hideClientDetails();authUser=null;clearContractorSession();$('paymentsRows').replaceChildren();$('paymentsTotal').textContent='—';$('paymentsCount').textContent='—';$('paymentsStatus').textContent='Sign in to load payments.';expenseRecords=[];activeExpenseId=null;$('expenseRows').replaceChildren();$('expenseTotal').textContent='—';$('expenseCount').textContent='—';$('expenseStatus').textContent='Sign in to load expenses.';clientRecords=[];savedDrafts=[];activeDraftId=null;quoteRecords=[];activeQuoteId=null;document.body.classList.add('auth-locked');$('statClients').textContent='—';$('statQuotes').textContent='—';$('statInvoiceCount').textContent='—';$('statInvoiced').textContent='—';$('signedInEmail').textContent='';$('authPassword').value='';$('invClient').replaceChildren(new Option('— Sign in to load clients —',''));$('invoiceClientStatus').textContent='Sign in to load clients.';}
 async function showLoggedIn(user){
  if(!user)return showLoggedOut();
  authUser=user;document.body.classList.remove('auth-locked');$('signedInEmail').textContent=user.email||'Signed in';
  await loadClients();
+ if(!$('contractors').classList.contains('hide'))void loadContractors();
  await loadInvoiceHistory();
  await loadSavedInvoiceDrafts();
  await loadQuotes();
@@ -2525,5 +2591,120 @@ $('qPrint').addEventListener('click',()=>{
 window.addEventListener('afterprint',()=>document.body.classList.remove('print-quote'));
 initQuoteDate();refreshQuotePreview();
 loadInvoice();buildInvoiceReuseFields();
+
+/* Contractor directory — private owner records reused for FM referral assignment. */
+let contractorRows=[], contractorEditing=null, contractorLoadSeq=0, contractorBusy=false;
+const contractorTextFields=['business_name','legal_name','abn','contact_name','email','phone','trade','service_scope','service_area','website','licence_status','licence_number','licence_class','licence_reason','pl_insurer','pl_policy','wc_status','wc_reference','wc_reason','evidence_reference','notes'];
+const contractorDateFields=['licence_expiry','pl_expiry','wc_expiry'];
+const contractorChecks=['identity_checked','licence_checked','insurance_checked','workers_comp_checked','referral_confirmed','contact_share_allowed'];
+const ctrField=name=>$('contractorForm').elements.namedItem(name);
+function ctrToday(){const p=new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());return ['year','month','day'].map(k=>p.find(x=>x.type===k).value).join('-')}
+function ctrDateLabel(value){if(!value)return '—';const date=new Date(String(value).slice(0,10)+'T00:00:00Z');return isNaN(date)?value:date.toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric',timeZone:'UTC'})}
+function ctrIsAvailable(c){return !!(c.is_active&&c.is_verified&&c.verified_until&&c.verified_until>=ctrToday())}
+function ctrSyncFields(){
+ const licence=ctrField('licence_status').value,wc=ctrField('wc_status').value;
+ [['.ctr-licence-required',licence==='required'],['.ctr-licence-na',licence==='not_required'],['.ctr-wc-covered',wc==='covered'],['.ctr-wc-na',wc==='not_required']].forEach(([selector,visible])=>document.querySelectorAll('#contractors '+selector).forEach(e=>e.hidden=!visible));
+}
+function ctrClearForm(){
+ contractorEditing=null;$('contractorForm').reset();$('contractorFormTitle').textContent='Add contractor';$('contractorFormStatus').textContent='';$('contractorReviewInfo').textContent='Verification expires at the earliest applicable document expiry or 12 months. Re-check job-specific licensing, insurance, safety and client requirements before referring particular work.';$('contractorVerify').disabled=false;ctrSyncFields();
+}
+function clearContractorSession(){
+ contractorLoadSeq++;contractorRows=[];contractorBusy=false;ctrClearForm();$('contractorRows').replaceChildren();$('contractorCount').textContent='0 verified';$('contractorStatus').textContent='Sign in to load contractors.';
+}
+function ctrOpen(c){
+ ctrClearForm();
+ if(c){
+  contractorEditing=c.id;for(const name of [...contractorTextFields,...contractorDateFields,'pl_limit'])ctrField(name).value=c[name]??'';
+  for(const name of contractorChecks)ctrField(name).checked=!!c[name];
+  $('contractorFormTitle').textContent='Contractor profile — '+c.business_name;
+  $('contractorReviewInfo').textContent=ctrIsAvailable(c)?'Reviewed '+ctrDateLabel(c.verified_at)+' · available until '+ctrDateLabel(c.verified_until)+'. Saving a draft removes verification; review and verify again after changes.':c.is_verified?'Review expired '+ctrDateLabel(c.verified_until)+'. Recheck evidence before verifying.':'Not verified. Complete evidence and review confirmations before making available in FM.';
+  $('contractorVerify').disabled=!c.is_active;
+ }
+ ctrSyncFields();$('contractorFormPanel').scrollIntoView({behavior:'smooth',block:'start'});$('ctr_business_name').focus({preventScroll:true});
+}
+function ctrRender(){
+ const root=$('contractorRows');root.replaceChildren();const filter=$('contractorFilter').value,term=$('contractorSearch').value.trim().toLowerCase();
+ const items=contractorRows.filter(c=>filter==='archived'?!c.is_active:filter==='verified'?ctrIsAvailable(c):filter==='review'?c.is_active&&!ctrIsAvailable(c):c.is_active).filter(c=>[c.business_name,c.legal_name,c.abn,c.trade,c.service_scope,c.service_area,c.contact_name,c.email,c.phone].join(' ').toLowerCase().includes(term)).sort((a,b)=>Number(ctrIsAvailable(b))-Number(ctrIsAvailable(a))||a.business_name.localeCompare(b.business_name));
+ const verified=contractorRows.filter(ctrIsAvailable).length,active=contractorRows.filter(c=>c.is_active).length;
+ $('contractorCount').textContent=verified+' verified / available';$('contractorStatus').textContent=active+' active · '+verified+' available for FM · '+(active-verified)+' need review · '+(contractorRows.length-active)+' archived.';
+ const cell=(tr,content)=>{const td=document.createElement('td');if(content instanceof Node)td.append(content);else td.textContent=content;tr.append(td);return td};
+ const small=(text)=>{const el=document.createElement('small');el.className='ctr-compact';el.textContent=text;return el};
+ const button=(label,action,primary=false)=>{const b=document.createElement('button');b.type='button';b.className='btn small'+(primary?'':' outline');b.textContent=label;b.onclick=action;return b};
+ for(const c of items){
+  const tr=document.createElement('tr');if(c.is_active&&!ctrIsAvailable(c))tr.classList.add('client-unverified-row');
+  const name=document.createElement('button');name.type='button';name.className='ctr-name';name.textContent=c.business_name;name.title=[c.legal_name,c.abn?'ABN '+c.abn:'',c.email,c.phone].filter(Boolean).join(' · ');name.onclick=()=>ctrOpen(c);
+  const business=cell(tr,name);business.append(small(c.trade||'Trade not recorded'),small(c.service_scope||''));
+  const contact=cell(tr,c.contact_name||'—');contact.append(small([c.phone,c.email].filter(Boolean).join(' · ')||'Contact not recorded'),small(c.service_area||''));
+  const badge=document.createElement('span');badge.className='status '+(!c.is_active?'ctr-status-archived':ctrIsAvailable(c)?'ctr-status-verified':'ctr-status-review');badge.textContent=!c.is_active?'ARCHIVED':ctrIsAvailable(c)?'VERIFIED':c.is_verified?'REVIEW EXPIRED':'NEEDS VERIFICATION';
+  const status=cell(tr,badge);if(c.verified_until)status.append(small('Review by '+ctrDateLabel(c.verified_until)));
+  const actions=document.createElement('div');actions.className='toolbar';actions.style.margin='0';actions.style.gap='6px';
+  actions.append(button('Edit',()=>ctrOpen(c)));
+  if(c.is_active&&!ctrIsAvailable(c))actions.append(button('Verify',()=>ctrOpen(c),true));
+  actions.append(button(c.is_active?'Archive':'Restore',()=>void ctrSetActive(c,!c.is_active)));
+  cell(tr,actions);root.append(tr);
+ }
+ if(!items.length){const tr=document.createElement('tr'),td=document.createElement('td');td.colSpan=4;td.textContent='No contractors match. Add a contractor to start your referral register.';tr.append(td);root.append(tr)}
+}
+async function loadContractors(){
+ if(!sb||!authUser)return;
+ const seq=++contractorLoadSeq,account=authUser.id;$('contractorStatus').textContent='Loading contractor directory…';
+ try{
+  const {data,error}=await sb.from('contractors').select('*').order('business_name',{ascending:true});
+  if(seq!==contractorLoadSeq||authUser?.id!==account)return;
+  if(error)throw error;contractorRows=data||[];ctrRender();
+ }catch(err){if(seq===contractorLoadSeq&&authUser?.id===account){contractorRows=[];$('contractorRows').replaceChildren();$('contractorCount').textContent='Unavailable';$('contractorStatus').textContent='Could not load contractors: '+err.message;}}
+}
+async function ctrSetActive(c,active){
+ if(contractorBusy||!authUser||!sb)return;
+ if(!confirm(active?'Restore this contractor as an unverified profile?':'Archive this contractor? Existing task history will remain, but this contractor cannot be selected for new assignments.'))return;
+ try{
+  const {error}=await sb.from('contractors').update({is_active:active,is_verified:false}).eq('id',c.id).select('id').single();if(error)throw error;
+  if(contractorEditing===c.id)ctrClearForm();await loadContractors();
+ }catch(err){$('contractorStatus').textContent='Update failed: '+err.message}
+}
+function ctrFormRecord(verify){
+ const r={is_verified:verify,verified_at:null};
+ for(const name of contractorTextFields)r[name]=String(ctrField(name).value||'').trim();
+ r.abn=r.abn.replace(/\s/g,'');
+ for(const name of contractorDateFields)r[name]=ctrField(name).value||null;
+ r.pl_limit=ctrField('pl_limit').value===''?null:Number(ctrField('pl_limit').value);
+ for(const name of contractorChecks)r[name]=!!ctrField(name).checked;
+ return r;
+}
+function ctrMissing(r){
+ const missing=[],today=ctrToday(),need=(value,label)=>{if(!String(value||'').trim())missing.push(label)};
+ for(const [name,label] of [['legal_name','Legal business name'],['contact_name','Contact person'],['email','Email'],['phone','Phone'],['trade','Trade'],['service_scope','Work scope'],['service_area','Service area'],['pl_insurer','PL insurer'],['pl_policy','PL policy reference'],['evidence_reference','Evidence references']])need(r[name],label);
+ if(!/^\d{11}$/.test(r.abn)||r.abn.split('').map(Number).reduce((sum,d,i)=>sum+(d-(i===0?1:0))*[10,1,3,5,7,9,11,13,15,17,19][i],0)%89!==0)missing.push('Valid ABN');
+ if(r.licence_status==='unknown')missing.push('Licence assessment');else if(r.licence_status==='required'){need(r.licence_number,'Licence number');need(r.licence_class,'Licence class / issuer');if(!r.licence_expiry||r.licence_expiry<today)missing.push('Current licence expiry')}else need(r.licence_reason,'Licence not-required reason');
+ if(!r.pl_limit||r.pl_limit<=0)missing.push('Public liability limit');if(!r.pl_expiry||r.pl_expiry<today)missing.push('Current public liability expiry');
+ if(r.wc_status==='unknown')missing.push('Workers compensation assessment');else if(r.wc_status==='covered'){need(r.wc_reference,'Workers compensation evidence');if(!r.wc_expiry||r.wc_expiry<today)missing.push('Current workers compensation expiry')}else need(r.wc_reason,'Workers compensation exemption reason');
+ if(contractorChecks.some(name=>!r[name]))missing.push('All verification confirmations');
+ return missing;
+}
+$('contractorForm').addEventListener('submit',async e=>{
+ e.preventDefault();if(!sb||!authUser||contractorBusy)return;
+ const verify=e.submitter?.value==='verify',r=ctrFormRecord(verify),status=$('contractorFormStatus'),existing=contractorRows.find(c=>c.id===contractorEditing);
+ if(r.abn&&!/^\d{11}$/.test(r.abn)){status.textContent='Enter 11 ABN digits or leave blank until known.';return}
+ if(verify&&existing&&!existing.is_active){status.textContent='Restore this profile before verifying.';return}
+ if(verify){const missing=ctrMissing(r);if(missing.length){status.textContent='Cannot verify: '+missing.join(' · ');return}}
+ else if(existing?.is_verified&&!confirm('Save as draft and remove this verification? It will not be available for new FM referrals until verified again.'))return;
+ contractorBusy=true;$('contractorSaveDraft').disabled=true;$('contractorVerify').disabled=true;status.textContent=verify?'Verifying contractor…':'Saving draft…';
+ const account=authUser.id;
+ try{
+  const query=existing?sb.from('contractors').update(r).eq('id',existing.id):sb.from('contractors').insert({...r,owner_id:account});
+  const {data,error}=await query.select('id,business_name,is_active,is_verified,verified_until').single();
+  if(error)throw error;if(!data?.id)throw new Error('Database did not confirm the save.');
+  if(authUser?.id!==account)return;if(verify&&!ctrIsAvailable(data))throw new Error('Database did not confirm current verification.');
+  ctrClearForm();$('contractorFilter').value='active';$('contractorSearch').value='';await loadContractors();
+  if(authUser?.id===account)$('contractorStatus').textContent=(verify?'Verified: ':'Draft saved: ')+data.business_name+(verify?' · available until '+ctrDateLabel(data.verified_until):' · not available for FM assignment')+'. '+$('contractorStatus').textContent;
+ }catch(err){if(authUser?.id===account)status.textContent='Unable to save contractor: '+(err.message||'Unknown error')}
+ finally{contractorBusy=false;$('contractorSaveDraft').disabled=false;$('contractorVerify').disabled=!!(existing&&!existing.is_active)}
+});
+$('contractorSearch').oninput=ctrRender;$('contractorFilter').onchange=ctrRender;$('refreshContractors').onclick=()=>void loadContractors();$('newContractor').onclick=()=>ctrOpen(null);$('contractorCancel').onclick=ctrClearForm;
+ctrField('licence_status').onchange=ctrSyncFields;ctrField('wc_status').onchange=ctrSyncFields;
+document.querySelector('#nav [data-page="contractors"]').addEventListener('click',()=>void loadContractors());
+ctrSyncFields();
+if(location.hash==='#contractors')document.querySelector('#nav [data-page="contractors"]').click();
+
 void initAuth();
 </script><script src="quote-verification.js"></script><script>(()=>{const sheet=document.getElementById('quotePreview'),form=document.getElementById('quoteForm');const pairs=[["qClient","qpClient"],["qNumber","qpNumber"],["qDate","qpDates"],["qValidity","qpDates"],["qTitle","qpTitle"],["qScope","qpScope"],["qMethod","qpMethod"],["qExclusions","qpExclusions"],["qOption1","qpOption1Label"],["qPrice1","qpOption1Amount"],["qOption2","qpOption2Label"],["qPrice2","qpOption2Amount"],["qCustomTotal","qpCustomAmount"],["qSelected","qpTotalLabel"],["qExtras","qpExtras"],["qArrangements","qpArrangements"],["qImage","qpImagePlaceholder"]];const controls=[];for(const [id,target] of pairs){const original=document.getElementById(id),dest=document.getElementById(target);if(!original||!dest)continue;const wrap=document.createElement('div');wrap.className='quote-inline-wrap';const label=document.createElement('label');label.textContent=form.querySelector('label[for="'+id+'"]')?.textContent||id;const input=original.cloneNode(true);input.removeAttribute('id');input.removeAttribute('required');input.className='quote-inline-field';wrap.append(label,input);if(id==='qImage'){dest.after(wrap)}else{dest.classList.add('quote-inline-original');dest.after(wrap)}controls.push([original,input,wrap]);input.addEventListener('input',()=>{if(input.type==='file'){original.files=input.files;original.dispatchEvent(new Event('change',{bubbles:true}))}else{original.value=input.value;original.dispatchEvent(new Event('input',{bubbles:true}));if(input.tagName==='SELECT')original.dispatchEvent(new Event('change',{bubbles:true}))}})}const sync=()=>{const variation=sheet.classList.contains('quote-sheet-variation');form.querySelector(':scope > .fields').style.display=variation?'':'none';form.querySelector(':scope > .toolbar').style.display=variation?'':'none';sheet.classList.toggle('quote-editing',!variation);for(const [o,i,w] of controls){w.hidden=variation;if(i.type==='file')continue;if(i.tagName==='SELECT'&&i.innerHTML!==o.innerHTML)i.innerHTML=o.innerHTML;if(document.activeElement!==i&&i.value!==o.value)i.value=o.value;i.disabled=document.getElementById('qSave').disabled}for(const [o] of controls){const field=o.closest('.field');if(field)field.hidden=!variation} };const toolbar=document.createElement('div');toolbar.className='quote-editor-tools';toolbar.textContent='Edit your quotation directly in the PDF layout below.';sheet.before(toolbar);const noteField=document.getElementById("qInternalNote").closest(".field");toolbar.after(noteField);noteField.querySelector("input").setAttribute("form","quoteForm");const actions=document.createElement('div');actions.className='toolbar no-print';for(const [id,title] of [['qNew','New separate quote']]){const b=document.createElement('button');b.type='button';b.className='btn';b.textContent=title;b.onclick=()=>document.getElementById(id).click();actions.append(b)}const pdf=document.createElement('button');pdf.type='button';pdf.className='btn outline';pdf.textContent='Download PDF';actions.append(pdf);sheet.after(actions);const register=document.createElement('button');register.type='button';register.className='btn';register.textContent='Save to Quote Register ↑';actions.append(register);register.onclick=async()=>{if(!form.reportValidity())return;register.disabled=true;document.getElementById('qFormStatus').textContent='Saving quotation…';try{await saveQuote({preventDefault(){}});if(document.getElementById('qFormStatus').textContent==='Quote draft saved online. No quote sent or issued.'){document.getElementById('quotesRows').closest('.panel').scrollIntoView({behavior:'smooth',block:'start'});}else{document.getElementById('qFormStatus').scrollIntoView({behavior:'smooth',block:'center'});}}finally{register.disabled=false}};pdf.onclick=async()=>{if(!document.getElementById('qClient').value||!document.getElementById('qScope').value.trim())return alert('Choose a client and enter scope first.');pdf.disabled=true;sheet.classList.add('quote-exporting');try{await document.fonts.ready;const canvas=await html2canvas(sheet,{scale:2,useCORS:true,backgroundColor:'#fff'});const doc=new jspdf.jsPDF('p','mm','a4');const h=canvas.height*190/canvas.width;if(h>277){alert('Quotation exceeds one A4 page. Shorten the scope or arrangements before downloading.');return}doc.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',10,10,190,h);doc.save('URBANCARE_Quote_'+(document.getElementById('qNumber').value||'Draft')+'.pdf')}catch(e){alert('PDF generation failed: '+e.message)}finally{sheet.classList.remove('quote-exporting');pdf.disabled=false}};new MutationObserver(sync).observe(sheet,{attributes:true,attributeFilter:['class']});setInterval(sync,500);sync()})();</script><script src="./report-archive-bpl.js" defer></script></body></html>
